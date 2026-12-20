@@ -1,0 +1,26 @@
+.wrap { max-width: 640px; margin: 0 auto; padding: 8px var(--gutter) 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px var(--gutter); border-bottom: 10px solid var(--bg-grouped); margin: 0 calc(var(--gutter) * -1); }
+.verified { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); background: var(--success-weak); color: var(--success); font-weight: 600; font-size: var(--fs-sub); animation: rise var(--dur) var(--ease); }
+.verified[data-state='checking'] { background: var(--bg-grouped); color: var(--text-sub); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.payRow { display: flex; justify-content: space-between; gap: 12px; }
+.payRow dt { color: var(--text-sub); }
+.payRow dd { font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.minus { color: var(--danger) !important; }
+.totalRow { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line); }
+.totalAmount { font-size: 1.5rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.method { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: var(--r-md); border: 1.5px solid var(--line); cursor: pointer; font-weight: 600; transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+.method:has(input:checked) { border-color: var(--brand); background: #f7faff; }
+.method input { accent-color: var(--brand); width: 20px; height: 20px; }
+.pointsRow { display: flex; gap: 8px; }
+.pointsRow input { flex: 1; min-width: 0; }
+.coupon { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease); }
+@media (hover: hover) { .coupon:hover:not(:disabled) { border-color: var(--brand); } }
+.coupon:active:not(:disabled) { transform: scale(0.98); }
+.coupon:disabled { cursor: not-allowed; background: var(--bg-grouped); }
+.coupon[aria-pressed='true'] { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-weak); }
+.overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; align-content: center; gap: 18px; background: rgb(255 255 255 / 0.96); animation: fade var(--dur) var(--ease); text-align: center; padding: 24px; }
+.steps { display: grid; gap: 8px; justify-items: start; }
+.step { display: flex; align-items: center; gap: 8px; color: var(--text-weak); font-weight: 600; transition: color var(--dur); }
+.step[data-done='true'] { color: var(--success); }
+.step[data-active='true'] { color: var(--text-strong); }

@@ -1,0 +1,94 @@
+/* Home — white Toss-like base; structure follows big travel apps: search → big category tiles → banners → curated lists. */
+.hero { background: var(--bg); }
+.heroInner { max-width: var(--page-max); margin: 0 auto; padding: 20px var(--gutter) 8px; display: grid; gap: 18px; }
+.greeting { font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.125rem); font-weight: 700; line-height: 1.32; letter-spacing: -0.03em; color: var(--text-strong); }
+.greeting em { font-style: normal; color: var(--brand); }
+
+.section { max-width: var(--page-max); margin: 0 auto; padding: 36px var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.sectionHead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.sectionSub { margin-top: 4px; font-size: var(--fs-sub); color: var(--text-sub); }
+.more { flex: none; font-size: var(--fs-sub); font-weight: 600; color: var(--text-sub); padding: 6px 0; }
+@media (hover: hover) { .more:hover { color: var(--text-strong); } }
+
+/* Shortcut icons under the search box */
+.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+.quickItem { display: grid; justify-items: center; gap: 6px; padding: 4px 0; font-size: 0.8125rem; font-weight: 600; color: var(--text); letter-spacing: -0.02em; transition: transform var(--dur-fast) var(--ease); }
+.quickItem:active { transform: scale(0.94); }
+.quickIcon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; color: var(--tint); background: color-mix(in srgb, var(--tint) 11%, white); transition: transform var(--dur) var(--ease), background-color var(--dur-fast); }
+@media (hover: hover) { .quickItem:hover .quickIcon { transform: translateY(-2px); background: color-mix(in srgb, var(--tint) 17%, white); } }
+
+/* Event banner carousel */
+.carousel { position: relative; }
+.banners { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: var(--r-xl); }
+.banners::-webkit-scrollbar { display: none; }
+.banners > li { scroll-snap-align: start; }
+.banner { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 16 / 10; padding: 20px 20px 24px; border-radius: var(--r-xl); overflow: hidden; color: #fff; background: #1d2430; }
+.banner img { z-index: -2; object-fit: cover; transition: transform 900ms var(--ease); }
+.banner::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(200deg, rgb(10 14 22 / 0) 30%, rgb(10 14 22 / 0.72) 100%); }
+@media (hover: hover) { .banner:hover img { transform: scale(1.04); } }
+.bannerText { display: grid; gap: 6px; max-width: 30ch; }
+.bannerEyebrow { justify-self: start; padding: 4px 8px; border-radius: 6px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; background: rgb(255 255 255 / 0.18); backdrop-filter: blur(6px); }
+.banner[data-tone='blue'] .bannerEyebrow { background: var(--brand); }
+.bannerTitle { font-size: 1.375rem; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; white-space: pre-line; text-wrap: balance; }
+.bannerDesc { font-size: var(--fs-sub); line-height: 1.5; opacity: 0.88; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bannerMeta { font-size: 0.75rem; opacity: 0.72; font-variant-numeric: tabular-nums; }
+/* Counter + pause sit on the banner, bottom-right. */
+.carouselBar { position: absolute; right: 14px; bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 1px; border-radius: 999px; overflow: hidden; background: rgb(0 0 0 / 0.42); backdrop-filter: blur(8px); color: #fff; }
+.counter { padding: 5px 4px 5px 11px; font-size: 0.75rem; color: rgb(255 255 255 / 0.75); font-variant-numeric: tabular-nums; }
+.counter b { color: #fff; font-weight: 700; }
+.pause { display: grid; place-items: center; width: 30px; height: 26px; border: 0; background: none; color: #fff; cursor: pointer; }
+.pause:active { transform: scale(0.9); }
+.arrow { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.92); color: var(--text-strong); box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.35); cursor: pointer; opacity: 0; transition: opacity var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
+.arrowPrev { left: -12px; }
+.arrowNext { right: -12px; }
+.arrow:active { transform: scale(0.92); }
+.carousel:hover .arrow, .arrow:focus-visible { opacity: 1; }
+
+/* Deals */
+.deals { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(208px, 62%); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 4px; scroll-padding-inline: var(--gutter); }
+.deals::-webkit-scrollbar { display: none; }
+.deals > * { scroll-snap-align: start; }
+
+/* Popular places — portrait photo tiles */
+.places { display: grid; grid-auto-flow: column; grid-auto-columns: 34%; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scroll-padding-inline: var(--gutter); }
+.places::-webkit-scrollbar { display: none; }
+.places > li { scroll-snap-align: start; }
+.place { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 4 / 5; padding: 12px; border-radius: var(--r-lg); overflow: hidden; color: #fff; background: var(--bg-grouped); transition: transform var(--dur-fast) var(--ease); }
+.place img { z-index: -2; object-fit: cover; transition: transform 700ms var(--ease); }
+.place::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.6) 100%); }
+.place:active { transform: scale(0.97); }
+@media (hover: hover) { .place:hover img { transform: scale(1.06); } }
+.placeText { display: grid; gap: 1px; }
+.placeName { font-weight: 700; font-size: 1rem; letter-spacing: -0.02em; }
+.placeNote { font-size: 0.6875rem; opacity: 0.85; }
+
+/* Routes */
+.routes { display: grid; gap: 8px; }
+.route { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px solid var(--line); transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.route:active { transform: scale(0.98); }
+@media (hover: hover) { .route:hover { border-color: #cfd5dc; } .route:hover .routeChevron { transform: translateX(3px); } }
+.routeIcon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-weak); color: var(--brand); }
+.routeLabel { flex: 1; font-weight: 600; color: var(--text-strong); }
+.routeChevron { color: var(--text-weak); transition: transform var(--dur) var(--ease); }
+
+/* Member strip */
+.member { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--brand-weak); color: var(--brand-strong); font-weight: 600; font-size: var(--fs-body); transition: transform var(--dur-fast) var(--ease); }
+.member:active { transform: scale(0.98); }
+.memberStats { display: flex; gap: 14px; margin-left: auto; font-size: var(--fs-sub); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 768px) {
+  .quick { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .banner { aspect-ratio: 16 / 6; padding: 32px 36px; }
+  .bannerText { max-width: 40ch; }
+  .arrow { display: grid; }
+  .deals { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; gap: 24px 16px; }
+  .places { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .routes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .heroInner { padding: 44px var(--gutter) 8px; gap: 22px; }
+  .section { padding-top: 52px; gap: 18px; }
+  .deals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bannerTitle { font-size: 1.625rem; }
+  .banner { padding: 28px; }
+}

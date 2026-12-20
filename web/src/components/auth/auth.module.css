@@ -1,0 +1,28 @@
+.wrap { max-width: 440px; margin: 0 auto; padding: 32px var(--gutter) 48px; display: grid; gap: 28px; min-height: calc(100dvh - var(--header-h)); align-content: start; }
+.hero { display: grid; gap: 10px; }
+.providers { display: grid; gap: 10px; }
+.provider {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 54px; padding: 0 52px;
+  border: 1px solid transparent; border-radius: 12px; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease);
+}
+/* Colours from each provider's guide: Kakao #FEE500 / label black 85%, Naver green, Google white with #747775 outline. */
+.provider[data-p='kakao'] { background: #fee500; color: rgb(0 0 0 / 0.85); }
+.provider[data-p='naver'] { background: #03c75a; color: #fff; }
+.provider[data-p='google'] { background: #fff; color: #1f1f1f; border-color: #747775; font-family: Roboto, var(--font-pretendard), sans-serif; font-weight: 500; }
+@media (hover: hover) { .provider:hover:not(:disabled) { filter: brightness(0.96); } }
+.provider:active:not(:disabled) { transform: scale(0.98); }
+.provider:disabled { cursor: progress; opacity: 0.6; }
+.mark { position: absolute; left: 18px; display: grid; place-items: center; width: 20px; height: 20px; }
+.busy { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.6s linear infinite; }
+.banner { display: flex; gap: 8px; padding: 14px; border-radius: var(--r-md); background: var(--danger-weak); color: var(--danger); font-size: var(--fs-sub); animation: rise var(--dur) var(--ease); }
+.consentAll { padding: 16px; border-radius: var(--r-lg); background: var(--bg-grouped); }
+.consentAll .label { font-weight: 700; font-size: var(--fs-strong); color: var(--text-strong); }
+.item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+.item details { grid-column: 1 / -1; }
+.item summary { cursor: pointer; color: var(--text-sub); font-size: var(--fs-sub); list-style: none; padding: 0 0 6px 32px; }
+.item summary::-webkit-details-marker { display: none; }
+.item details[open] summary { color: var(--text-strong); }
+.detail { margin: 0 0 8px 32px; padding: 12px; border-radius: var(--r-md); background: var(--bg-grouped); font-size: var(--fs-sub); color: var(--text-sub); display: grid; gap: 4px; animation: rise var(--dur) var(--ease); }
+.req { color: var(--brand); font-weight: 700; }
+.opt { color: var(--text-sub); font-weight: 600; }

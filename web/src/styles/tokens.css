@@ -1,0 +1,56 @@
+/* Design tokens — source of truth: /DESIGN.md */
+:root {
+  --brand: #2b6cf0;
+  --brand-strong: #1f57cc;
+  --brand-weak: #eaf1fe;
+  --text-strong: #17191c;
+  --text: #33383f;
+  --text-sub: #6b727c;
+  --text-weak: #8b929b;
+  --bg: #ffffff;
+  --bg-grouped: #f3f5f7;
+  --line: #e8ebee;
+  --danger: #d93a3f;
+  --danger-weak: #fdecec;
+  --success: #14804a;
+  --success-weak: #e7f6ee;
+  --warning: #a35f00;
+  --warning-weak: #fff4e0;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+
+  --fs-title: 1.625rem;
+  --fs-section: 1.25rem;
+  --fs-strong: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-sub: 0.8125rem;
+
+  /* Motion (Emil Kowalski rules): strong ease-out for enter, drawer curve for sheets, UI under 300ms. */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
+
+  --shadow-float: 0 8px 28px -12px rgb(23 25 28 / 0.22);
+  --header-h: 56px;
+  --bottom-nav-h: 64px;
+  --page-max: 1080px;
+  --gutter: 20px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
