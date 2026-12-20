@@ -1,0 +1,17 @@
+.splash { display: none; }
+:global(html[data-splash]) .splash {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: var(--bg); pointer-events: none;
+  animation: splashOut 320ms var(--ease) 1250ms both;
+}
+.mark {
+  display: grid; place-items: center; border-radius: 24px;
+  box-shadow: 0 18px 40px -18px rgb(43 108 240 / 0.7);
+  animation: markIn 520ms var(--ease-spring) 80ms both;
+}
+.mark path { transform-box: fill-box; transform-origin: center; animation: fly 700ms var(--ease) 220ms both; }
+.word { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text-strong); animation: rise 360ms var(--ease) 380ms both; }
+.tag { font-size: var(--fs-sub); color: var(--text-sub); animation: rise 360ms var(--ease) 480ms both; }
+@keyframes markIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes fly { from { opacity: 0; transform: translate(-10px, 8px) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes splashOut { to { opacity: 0; visibility: hidden; } }

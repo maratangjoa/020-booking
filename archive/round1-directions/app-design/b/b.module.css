@@ -1,0 +1,140 @@
+/* ---- structure shared by all round-1 directions (merged into one design system after the pick) ---- */
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 8px; top: -48px; z-index: 50; padding: 8px 12px; background: #fff; color: #000; }
+.skip:focus { top: 8px; }
+.card { position: relative; }
+.tabs { display: flex; }
+.tab { cursor: pointer; border: 0; background: none; min-height: 44px; white-space: nowrap; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); }
+.field { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.input, .select, .guestsButton { min-height: 48px; width: 100%; }
+.input[type='date'] { appearance: none; }
+.guestsButton { text-align: left; cursor: pointer; }
+.swap { position: relative; z-index: 2; justify-self: end; width: 44px; height: 44px; cursor: pointer; }
+.popover { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; min-width: min(320px, 86vw); display: grid; gap: 14px; padding: 16px; }
+.popover[hidden] { display: none; }
+.stepperRow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stepperLabel { display: flex; flex-direction: column; }
+.stepperHint { font-size: 0.75rem; opacity: 0.7; }
+.stepperControls { display: flex; align-items: center; gap: 12px; }
+.stepperBtn { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.125rem; }
+.stepperBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.stepperValue { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.popoverDone { min-height: 44px; cursor: pointer; border: 0; }
+.tripMode { border: 0; display: flex; gap: 20px; }
+.tripOption { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+.submit { cursor: pointer; min-height: 52px; width: 100%; border: 0; }
+.recentList { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.chip { display: inline-flex; align-items: center; }
+.chipRun, .chipRemove { border: 0; background: none; cursor: pointer; min-height: 32px; }
+.chipRemove { min-width: 32px; }
+.recentClear { border: 0; background: none; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.events, .deals, .popular { list-style: none; display: grid; }
+.deal { position: relative; } /* anchors .srOnly so it can't escape a scrolling deal row */
+.dealLink { display: flex; flex-direction: column; height: 100%; text-decoration: none; }
+.dealMedia { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.dealMedia img { object-fit: cover; transition: transform 400ms ease; }
+.dealLink:hover .dealMedia img { transform: scale(1.04); }
+.dealPrice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: auto; }
+.dealTotalLabel { flex-basis: 100%; }
+.dealTotal, .dealOriginal { font-variant-numeric: tabular-nums; }
+.dealBadge { position: absolute; top: 12px; left: 12px; }
+.popularLink { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+@media (min-width: 1024px) {
+  .fields { display: flex; align-items: flex-start; }
+  .fields > .field { flex: 1 1 0; }
+  .fields > [data-field='guests'] { flex-basis: 40px; flex-grow: 1.1; }
+  .swap { flex: 0 0 44px; margin: 22px -22px 0; }
+}
+/* ---- direction-specific ---- */
+/* B · Horizon — the destination photo leads; a frosted card floats on the horizon line. */
+.page { --ink: #1d2422; --sand: #faf6ef; --teal: #0c6464; --teal-ink: #ffffff; --line: #d9d2c5; --muted: #5f6763; --err: #b3261e;
+  font-family: var(--font-b-sans), system-ui, sans-serif; color: var(--ink); background: var(--sand); min-height: 100dvh; }
+.page :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.header { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 16px clamp(16px, 5vw, 64px); color: #fff; }
+.brand { font-family: var(--font-b-serif), serif; font-weight: 800; font-size: 1.25rem; text-decoration: none; }
+.brand small { font-family: var(--font-b-sans), sans-serif; font-weight: 400; font-size: 0.75rem; opacity: 0.75; }
+.nav { display: none; gap: 24px; font-size: 0.875rem; }
+.nav a { text-decoration: none; }
+.hero { position: relative; isolation: isolate; min-height: 560px; padding: 88px clamp(16px, 5vw, 64px) 32px; display: grid; align-content: end; gap: 20px; color: #fff; }
+.heroImage { z-index: -2; object-fit: cover; }
+.hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0.05) 35%, rgb(0 0 0 / 0.55) 100%); }
+.eyebrow { font-size: 0.8125rem; letter-spacing: 0.04em; opacity: 0.9; }
+.title { font-family: var(--font-b-serif), serif; font-size: clamp(2rem, 1.3rem + 3.6vw, 4rem); font-weight: 800; line-height: 1.15; margin: 6px 0 10px; text-shadow: 0 2px 16px rgb(0 0 0 / 0.3); }
+.lede { max-width: 40ch; opacity: 0.92; }
+.card { background: rgb(255 255 255 / 0.86); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); color: var(--ink); border-radius: 24px; border: 1px solid rgb(255 255 255 / 0.6); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6); }
+.tabs { gap: 6px; padding: 10px; }
+.tab { flex: 1; border-radius: 999px; font-weight: 600; color: var(--muted); transition: background 160ms ease, color 160ms ease; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected='true'] { background: var(--ink); color: #fff; }
+.panel { padding: 4px 16px 16px; display: grid; gap: 14px; }
+.fields { gap: 10px; }
+.field { background: #fff; border-radius: 16px; padding: 8px 14px 6px; border: 1px solid transparent; }
+.field:focus-within { border-color: var(--teal); }
+[data-invalid='true'].field { border-color: var(--err); }
+.label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.input, .select, .guestsButton { min-height: 36px; border: 0; background: none; padding: 0; font-size: 1rem; font-weight: 600; }
+.input:focus-visible, .select:focus-visible, .guestsButton:focus-visible { outline: none; }
+.field:has(:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
+.error { color: var(--err); font-size: 0.8125rem; padding-bottom: 4px; }
+.swap { border: 1px solid var(--line); border-radius: 50%; background: #fff; margin: -24px 16px -24px 0; box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.2); }
+.swap:hover { color: var(--teal); }
+.popover { background: #fff; border-radius: 18px; box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.35); }
+.stepperBtn { border: 1px solid var(--line); background: #fff; }
+.stepperBtn:not(:disabled):hover { border-color: var(--teal); color: var(--teal); }
+.popoverDone { background: var(--teal); color: var(--teal-ink); border-radius: 999px; font-weight: 700; }
+.tripMode { padding: 0 4px; }
+.tripOption input { accent-color: var(--teal); }
+.summary { display: none; }
+.submit { background: var(--teal); color: var(--teal-ink); font-weight: 700; font-size: 1.0625rem; border-radius: 999px; transition: filter 140ms ease; }
+.submit:hover { filter: brightness(1.12); }
+.recent { padding: 0 16px 16px; display: grid; gap: 8px; }
+.recentTitle { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+.chip { background: #fff; border-radius: 999px; padding-left: 12px; font-size: 0.8125rem; border: 1px solid var(--line); }
+.recentClear { justify-self: start; font-size: 0.75rem; color: var(--muted); }
+.section { padding: 48px clamp(16px, 5vw, 64px) 0; }
+.sectionHead { display: grid; gap: 4px; margin-bottom: 20px; }
+.sectionTitle { font-family: var(--font-b-serif), serif; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 800; margin-bottom: 20px; }
+.sectionHead .sectionTitle { margin-bottom: 0; }
+.sectionNote { color: var(--muted); font-size: 0.875rem; }
+.events { gap: 12px; }
+.event { border-radius: 20px; padding: 22px; display: grid; gap: 6px; min-height: 160px; }
+.event[data-tone='sea'] { background: #d7ecea; }
+.event[data-tone='sun'] { background: #f8e3c8; }
+.event[data-tone='night'] { background: #1d2422; color: #fff; }
+.eventEyebrow { font-size: 0.75rem; font-weight: 700; color: var(--teal); }
+.event[data-tone='night'] .eventEyebrow { color: #8fd3cc; }
+.eventTitle { font-family: var(--font-b-serif), serif; font-size: 1.25rem; font-weight: 800; }
+.eventText { font-size: 0.875rem; opacity: 0.85; }
+.eventPeriod { margin-top: auto; font-size: 0.75rem; opacity: 0.7; }
+.deals { grid-auto-flow: column; grid-auto-columns: minmax(250px, 78%); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+.deals > li { scroll-snap-align: start; }
+.deal { height: 100%; }
+.dealMedia { border-radius: 20px; aspect-ratio: 4 / 5; }
+.dealBody { padding: 12px 4px 0; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.dealRegion { font-size: 0.8125rem; color: var(--muted); }
+.dealTime { color: var(--teal); font-weight: 600; }
+.dealName { font-size: 1.0625rem; font-weight: 700; }
+.dealRoom { font-size: 0.8125rem; color: var(--muted); margin-bottom: 8px; }
+.dealTotalLabel { font-size: 0.75rem; color: var(--muted); }
+.dealTotal { font-size: 1.375rem; font-weight: 800; }
+.dealOriginal { font-size: 0.8125rem; color: var(--muted); }
+.dealBadge { background: #fff; color: var(--err); font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.popular { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.popularLink { justify-content: center; width: 100%; background: #fff; border-radius: 999px; font-weight: 600; border: 1px solid var(--line); }
+.popularLink:hover { border-color: var(--teal); color: var(--teal); }
+.footer { padding: 56px clamp(16px, 5vw, 64px); color: var(--muted); font-size: 0.8125rem; }
+@media (min-width: 768px) {
+  .nav { display: flex; }
+  .events { grid-template-columns: 1.4fr 1fr 1fr; }
+  .deals { grid-auto-columns: minmax(260px, 40%); }
+}
+@media (min-width: 1024px) {
+  .hero { min-height: 640px; padding-bottom: 48px; }
+  .tabs { width: max-content; }
+  .tab { padding: 0 22px; }
+  .panel { grid-template-columns: 1fr 160px; align-items: start; }
+  .panel > .tripMode { grid-column: 1 / -1; }
+  .submit { min-height: 62px; }
+  .deals { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+}

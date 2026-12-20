@@ -1,0 +1,32 @@
+.complete { max-width: 480px; margin: 0 auto; padding: 48px var(--gutter) 40px; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.receipt { width: 100%; display: grid; gap: 12px; text-align: left; margin-top: 10px; animation: rise var(--dur-slow) 200ms var(--ease) both; }
+.completeActions { width: 100%; display: grid; gap: 8px; margin-top: 8px; }
+.hello { display: flex; align-items: center; gap: 14px; padding: 8px 0 4px; }
+.avatarLg { width: 56px; height: 56px; border-radius: 50%; background: var(--brand-weak); color: var(--brand-strong); display: grid; place-items: center; font-size: 1.375rem; font-weight: 800; }
+.tier { display: grid; gap: 10px; padding: 20px; border-radius: var(--r-xl); background: linear-gradient(135deg, #2b6cf0, #5b8ff5); color: #fff; }
+.tier .caption { color: rgb(255 255 255 / 0.85); }
+.progress { height: 8px; border-radius: 999px; background: rgb(255 255 255 / 0.3); overflow: hidden; }
+.progressBar { height: 100%; border-radius: inherit; background: #fff; transform-origin: left; animation: grow 900ms var(--ease) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { display: grid; gap: 2px; padding: 16px 14px; border-radius: var(--r-lg); background: var(--bg-grouped); transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast); }
+@media (hover: hover) { .stat:hover { background: var(--line); } }
+.stat:active { transform: scale(0.97); }
+.statValue { font-size: 1.125rem; font-weight: 800; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.bookingCard { display: grid; gap: 6px; padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--line); transition: border-color var(--dur-fast), box-shadow var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
+@media (hover: hover) { .bookingCard:hover { border-color: #cfd5dc; box-shadow: 0 10px 24px -18px rgb(23 25 28 / 0.4); } }
+.bookingCard:active { transform: scale(0.99); }
+.ledger { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.plus { color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+.minus { color: var(--text-strong); font-weight: 700; font-variant-numeric: tabular-nums; }
+.toggle { position: relative; width: 52px; height: 32px; flex: none; appearance: none; border-radius: 999px; background: var(--line); cursor: pointer; transition: background-color var(--dur) var(--ease); }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); transition: transform var(--dur) var(--ease-spring); }
+.toggle:checked { background: var(--brand); }
+.toggle:checked::after { transform: translateX(20px); }
+.notice { display: flex; gap: 8px; padding: 14px; border-radius: var(--r-md); background: var(--warning-weak); color: var(--warning); font-size: var(--fs-sub); }
+@media (min-width: 768px) { .complete { padding-top: 72px; } }
+
+.providerBadge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.providerBadge[data-p='kakao'] { background: #fee500; }
+.providerBadge[data-p='naver'] { background: #03c75a; }
+.providerBadge[data-p='google'] { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }

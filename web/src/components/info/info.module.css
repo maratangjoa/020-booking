@@ -1,0 +1,20 @@
+.eventList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.event { scroll-margin-top: calc(var(--header-h) + 16px); }
+.event:target > * { outline: 2px solid var(--brand); outline-offset: 2px; }
+.faq { border-bottom: 1px solid var(--line); }
+.faq summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0; font-weight: 600; color: var(--text-strong); cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { flex: none; color: var(--text-weak); transform: rotate(90deg); transition: transform var(--dur) var(--ease); }
+.faq[open] summary svg { transform: rotate(-90deg); }
+.faq p { margin: 0 0 18px; color: var(--text); line-height: 1.65; }
+/* Smooth height on open where supported; falls back to an instant toggle. */
+@supports (interpolate-size: allow-keywords) {
+  .faq { interpolate-size: allow-keywords; }
+  .faq::details-content { height: 0; overflow: clip; transition: height var(--dur) var(--ease), content-visibility var(--dur) allow-discrete; }
+  .faq[open]::details-content { height: auto; }
+}
+.hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hubItem { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--r-lg); background: var(--bg-grouped); font-size: var(--fs-sub); font-weight: 600; color: var(--text-strong); transition: transform var(--dur-fast) var(--ease); }
+.hubItem:active { transform: scale(0.97); }
+.hubItem svg { color: var(--brand); }

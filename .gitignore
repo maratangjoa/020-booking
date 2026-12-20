@@ -1,0 +1,9 @@
+# local agent/tool state
+.omc/
+# build and deps (web/.gitignore covers the rest)
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+.env*
+!.env.example
