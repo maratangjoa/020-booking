@@ -160,9 +160,9 @@ BEGIN
   FOREACH r SLICE 1 IN ARRAY ARRAY[['o2o_customer_api','customer'], ['o2o_partner_api','partner'],
                                    ['o2o_admin_api','admin']] LOOP
     EXECUTE format(
-      'CREATE POLICY own_scope ON app.idempotency_record TO %I
+      'CREATE POLICY %I ON app.idempotency_record TO %I
          USING (starts_with(scope, %L || app.ctx_user() || '':''))
-         WITH CHECK (starts_with(scope, %L || app.ctx_user() || '':''))', r[1], r[2] || ':', r[2] || ':');
+         WITH CHECK (starts_with(scope, %L || app.ctx_user() || '':''))', 'own_scope_' || r[2], r[1], r[2] || ':', r[2] || ':');
   END LOOP;
 END $$;
 
