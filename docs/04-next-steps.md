@@ -16,7 +16,7 @@
 
 ## ① 보안·검증 (먼저, 필수)
 
-1. **DB 보안 HIGH 6건 — 수정함 (2026-12-21, V4·V5·V8).** 문법 검사(pglast)는 통과, **실제 DB에 올려 보는 테스트는 아직**
+1. **DB 보안 HIGH 6건 — 수정함 (2026-12-21, V4·V5·V8).** 문법 검사(pglast) 통과 → 같은 날 Supabase 실제 DB에 적용·테스트 (아래 "실제 DB 테스트 기록")
    | # | 문제 | 고친 방법 |
    |---|---|---|
    | 1 | `idempotency_record`에 RLS가 없어 다른 사람 키를 읽고 바꿀 수 있음 | RLS 추가. 각 API는 `'<역할>:<내 user id>:'`로 시작하는 키만, worker는 전체 |
@@ -36,12 +36,15 @@
      | MEDIUM | `user_role.tenant_id`와 `app_user.tenant_id` 일치 검사 없음 · 고객 `app_user`/`consent_record` INSERT 컬럼 제한 |
      | MEDIUM | 파티션 유지·보관 배치를 스키마 소유자(migrator)로 실행 → 전용 유지보수 역할 |
      | 수용 | `crypto_key.wrapped_dek` 조회: 앱이 PII를 복호화하려면 필요, KMS 없이 풀 수 없음 |
-   - **실제 DB 테스트가 아직이에요.** 이 환경에서는 로컬 Postgres 실행이 권한상 막혀 문법 검사만 했어요. 첫 백엔드 작업 때 Testcontainers로 역할별 허용/거부 테스트를 만들어 돌려야 해요.
+   - **실제 DB 테스트 기록 (2026-12-21, Supabase 프로젝트 `o2o-booking`, PostgreSQL 17, 서울 리전):**
+     - 적용: `db/bootstrap/00_roles_supabase.sql` → V1~V8. V8 첫 적용에서 `own_scope` 정책 이름 중복 오류 발견 → 수정(커밋 `20ec3e0`) 후 재적용 성공. Supabase 보안 점검(advisors) 경고 0건.
+     - 역할별 테스트 6개 (각각 `BEGIN … ROLLBACK`, 테스트 데이터 남기지 않음): 고객 본인 예약 생성 ✅ 허용 · 남의 예약 조회 ✅ 0건 · 예약 금액 직접 입력 ✅ `permission denied` · 남의 이름으로 예약 ✅ RLS 위반 · 관리자 본인에게 PLATFORM_ADMIN 부여 ✅ `admin_grant_limits` 위반 · 입점사의 인증 없는 활성 계좌 등록 ✅ `permission denied`.
+     - **한계:** 손으로 돌린 6개뿐이고 재현 스크립트가 저장소에 없어요. 나머지 규칙(체크인 순서, 감사 로그 트리거, 파트너 격리 등)은 미검증. 첫 백엔드 작업 때 Testcontainers로 자동화해요.
 2. **코드 리뷰 3종 + Codex 검토 — 완료 (2026-12-21).** 저장소가 git에 없어(상위 폴더 .gitignore) `codex review` 대신 `codex exec` 읽기 전용으로 검토. CRITICAL 0. 웹 HIGH(로그인 후 외부 사이트로 보내는 우회 경로, 잘못된 교통편 URL에서 서버 500, 저장 데이터 형식 검사 부족)와 MEDIUM(날짜 5자리 연도 크래시, 쿠폰 만료일 오류, 배너 터치 후 자동 넘김 멈춤)은 수정·테스트 추가(82개 통과).
    - 남은 웹 과제: 보안 헤더/CSP(인라인 스크립트에 nonce 필요) · 푸터 약관 링크가 없는 앵커를 가리킴 · "할인 중인 숙소" 목록이 실제로는 평점순 · 예약 소유 확인·로그인은 데모라 브라우저에서만(백엔드에서 교체).
-3. **배포용 빌드 확인**: `cd web && npm run build` (지금까지는 개발 서버로만 확인).
+3. **배포용 빌드 확인 — 완료 (2026-12-21)**: `cd web && npm run build` 통과.
 4. **E2E 테스트를 저장소에 넣기**: 지금은 임시 폴더의 Playwright 스크립트로 돌렸다. `web/e2e/`에 옮겨 누구나 다시 돌릴 수 있게 한다(예약 흐름, 배너 자동 넘김·일시정지, 앱 배너 닫기, 390/1280 넘침 검사).
-5. **첫 git 커밋** (conventional commits). 기본 브랜치 이름(master/main) 정리.
+5. **첫 git 커밋 — 완료** (`main` 브랜치, conventional commits). GitHub 업로드는 로그인 필요 — [05 §10](05-github-workflow.md).
 
 ## ② 백엔드 연결 (프론트의 "모의" 부분을 실제로 교체)
 

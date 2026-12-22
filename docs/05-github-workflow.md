@@ -76,7 +76,7 @@ PR = "이 브랜치를 main에 합쳐 주세요"라는 요청서. 리뷰와 기�
 2. **템플릿을 채운다** ([.github/pull_request_template.md](../.github/pull_request_template.md)): 무엇을/왜, 확인 방법, 화면이면 스크린샷.
 3. **이슈를 연결한다**: 본문에 `Closes #12` → merge되면 이슈가 자동으로 닫힌다.
 4. **CI가 초록색이어야** merge할 수 있다.
-5. **셀프 리뷰**: 올리기 전에 GitHub의 "Files changed" 탭에서 내 diff를 처음 보는 사람처럼 한 줄씩 읽는다. 1인 개발에서는 이것과 AI 리뷰(code-reviewer, Codex)가 동료 리뷰를 대신한다.
+5. **셀프 리뷰**: 올리기 전에 GitHub의 "Files changed" 탭에서 내 diff를 처음 보는 사람처럼 한 줄씩 읽는다. 1인 개발에서는 AI 리뷰(code-reviewer, Codex)를 **보조 수단**으로 함께 쓴다. AI는 결함을 놓치거나 틀리게 지적할 수 있으므로, 지적 하나하나를 코드로 직접 확인하고 merge 결정과 책임은 변경자가 진다.
 6. **Squash merge**를 쓴다: PR 안의 잔 커밋들이 main에는 커밋 하나로 깔끔하게 들어간다.
 7. merge 후 브랜치는 삭제한다 (GitHub 설정에서 자동 삭제 켜기).
 
@@ -87,12 +87,15 @@ Settings → Rules → Rulesets → New branch ruleset → 대상 `main`:
 | 설정 | 값 | 이유 |
 |---|---|---|
 | Require a pull request before merging | ON (승인 수 0 — 혼자니까) | main 직접 push 차단 |
-| Require status checks to pass | ON → `web` 체크 선택 | 테스트 깨진 코드 차단 |
-| Require linear history | ON | squash merge만 허용, 기록이 일직선 |
+| Require status checks to pass | ON → 첫 PR에서 CI가 한 번 돈 뒤, 목록에 뜨는 체크(`CI / web`로 보이는 항목) 선택 | 테스트 깨진 코드 차단 |
+| Require linear history | ON | merge commit 차단, 기록이 일직선 |
+
+- 체크가 목록에 안 보이면: 아직 CI가 한 번도 안 돈 것이다. PR을 하나 열어 Actions 탭에서 실행을 확인한 뒤 다시 고른다.
+- linear history만으로는 squash만 허용되지 않는다(rebase merge도 일직선). squash만 쓰려면 아래 General 설정에서 다른 방식을 끈다.
 | Block force pushes | ON | 기록 덮어쓰기 차단 |
 | Restrict deletions | ON | main 삭제 차단 |
 
-Settings → General → Pull Requests: "Allow squash merging"만 켜고, "Automatically delete head branches" 켜기.
+Settings → General → Pull Requests: "Allow squash merging"만 켜고 **"Allow merge commits"·"Allow rebase merging"은 끄기**, "Automatically delete head branches" 켜기.
 
 ## 6. CI (자동 검사)
 
@@ -106,7 +109,8 @@ DB 마이그레이션 자동 검사(실제 Postgres에 적용해 보기)는 백�
 ## 7. 비밀값(Secret) 규칙 — 가장 중요
 
 - **절대 커밋하지 않는 것:** `.env`, API 키, DB 비밀번호, 토스 시크릿 키, 서비스 계정 JSON, 개인키(`*.pem`).
-- `.gitignore`가 `.env*`를 막고 있다. 필요한 변수 이름은 값 없이 `.env.example`에 적는다.
+- 루트 `.gitignore`가 `.env*`, `*.pem`, `*.key`를 막는다. 필요한 변수 이름은 값 없이 `.env.example`에 적는다.
+- `.gitignore`는 **아직 추적되지 않은 파일**에만 효과가 있다. 이미 커밋된 파일은 `git rm --cached <파일>`로 추적을 끊어야 하고, 그 전 기록에는 남아 있다(→ 아래 "실수로 커밋했다면"). 커밋 전 `git status`로 담긴 파일 목록을 확인한다.
 - CI·배포에 필요한 값은 **GitHub → Settings → Secrets and variables → Actions**에 넣는다.
 - Next.js에서 `NEXT_PUBLIC_`로 시작하는 변수는 **브라우저에 그대로 공개된다.** 비밀값에 절대 붙이지 않는다.
 - 실수로 커밋했다면: **커밋을 지워도 이미 유출된 것**으로 본다. 그 키를 즉시 폐기·재발급하는 게 먼저다. (공개 저장소는 봇이 몇 분 안에 긁어 간다.)
@@ -129,7 +133,8 @@ DB 마이그레이션 자동 검사(실제 Postgres에 적용해 보기)는 백�
 git switch main && git pull                 # 최신 main 받기
 git switch -c feat/12-stay-filter           # 브랜치 만들기
 # ... 코드 작업 ...
-cd web && npm run lint && npm test          # 올리기 전 로컬 검사
+cd web && npm run lint && npx tsc --noEmit && npm test && npm run build   # CI와 같은 검사
+cd ..
 git add -p                                  # 바뀐 부분을 하나씩 보고 담기
 git commit -m "feat: add price-range filter to stay results"
 git push -u origin feat/12-stay-filter      # 처음 push
@@ -146,7 +151,15 @@ git switch main && git pull && git branch -d feat/12-stay-filter
 sudo apt install gh          # GitHub 공식 CLI
 gh auth login                # GitHub.com → HTTPS → 브라우저로 로그인
 gh auth setup-git            # git이 이 로그인을 쓰도록 연결
-cd ~/Documents/Dev/o2o-booking && git push -u origin main
+cd ~/Documents/Dev/o2o-booking
+git ls-remote origin         # ① 원격 상태 먼저 확인
 ```
 
-> 최초 업로드만 예외로 main에 직접 push한다(빈 저장소라 PR 대상이 없다). 그다음 바로 §5 보호 규칙을 켠다.
+② 결과에 따라 갈린다.
+
+| `git ls-remote` 결과 | 할 일 |
+|---|---|
+| **아무것도 안 나옴** (빈 저장소, 2026-12-23 확인 시 이 상태) | `git push -u origin main` — 로컬 이력을 그대로 올린다. 비교할 main이 원격에 없어서 PR을 열 수 없으니 이때만 예외 |
+| `refs/heads/main`이 이미 있음 (README 자동 생성 등) | 직접 push 금지. `git fetch origin` 후 내용을 확인하고, 로컬 작업을 브랜치로 올려 PR로 합친다. `--force`로 덮어쓰지 않는다 |
+
+③ 첫 push 직후 바로 §5 보호 규칙을 켠다. 이후로는 예외 없음.
