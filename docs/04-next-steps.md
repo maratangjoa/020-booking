@@ -12,7 +12,8 @@
 | DB 설계 (`db/migration/V1–V8`) | HIGH 6건 수정 완료 · **Supabase 프로젝트 `o2o-booking`에 적용**, 역할별 차단 테스트 6개 통과 (2026-12-21) |
 | 백엔드 (Kotlin + Spring Boot 3, Keycloak, PostgreSQL) | 아직 없음 — 프론트는 `src/mocks/*`, `src/lib/stores.ts`(브라우저 저장소)로 대신 동작 |
 | 코드 리뷰·Codex 검토·배포 빌드 | 완료 (리뷰 3종 + Codex, `npm run build` 통과) |
-| git | 로컬 커밋 완료, GitHub 업로드 대기 — 규칙 [05](05-github-workflow.md) · 관리자 분리 [06](06-admin-separation.md) · 전체 순서·용어 [07](07-roadmap.md) |
+| 로컬 DB | PostgreSQL 17을 내 컴퓨터(127.0.0.1:54329)에 띄우고 V1~V8 적용 (2026-12-23) — 사용법 [db/local](../db/local/README.md) |
+| git | GitHub `maratangjoa/020-booking`에 `main` 업로드 완료 (2026-12-23) — 규칙 [05](05-github-workflow.md) · 관리자 분리 [06](06-admin-separation.md) · 전체 순서·용어 [07](07-roadmap.md) |
 
 ## ① 보안·검증 (먼저, 필수)
 
