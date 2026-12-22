@@ -9,10 +9,10 @@
 |---|---|
 | 고객 웹 화면 (Next.js 16) | 사이트맵 전 화면 구현 · 390/1280px 브라우저 E2E 통과 · 단위 테스트 73개, `src/lib` 커버리지 89–96% |
 | 디자인 | 화이트 톤 단일 사이트 확정 ([DESIGN.md](../DESIGN.md)) · 홈은 trip.com(헤더·검색 탭·바로가기·앱 배너)과 마이리얼트립(자동 넘김 배너) 구조 참고 |
-| DB 설계 (`db/migration/V1–V8`) | 작성 완료 · **보안 검토 FAIL, HIGH 6건 미수정** |
+| DB 설계 (`db/migration/V1–V8`) | HIGH 6건 수정 완료 · **Supabase 프로젝트 `o2o-booking`에 적용**, 역할별 차단 테스트 6개 통과 (2026-12-21) |
 | 백엔드 (Kotlin + Spring Boot 3, Keycloak, PostgreSQL) | 아직 없음 — 프론트는 `src/mocks/*`, `src/lib/stores.ts`(브라우저 저장소)로 대신 동작 |
-| 코드 리뷰·Codex 검토·배포 빌드 | 아직 안 함 |
-| git | 커밋 0개 (파일만 staged) |
+| 코드 리뷰·Codex 검토·배포 빌드 | 완료 (리뷰 3종 + Codex, `npm run build` 통과) |
+| git | 로컬 커밋 완료, GitHub 업로드 대기 — 규칙 [05](05-github-workflow.md) · 관리자 분리 [06](06-admin-separation.md) · 전체 순서·용어 [07](07-roadmap.md) |
 
 ## ① 보안·검증 (먼저, 필수)
 
