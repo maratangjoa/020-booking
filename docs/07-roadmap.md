@@ -212,4 +212,4 @@ flowchart TD
 
 ## 5. 지금 막힌 것
 
-- **GitHub push**: 원격 주소(`origin` = https://github.com/maratangjoa/020-booking.git)는 연결했지만, 이 컴퓨터에 GitHub 로그인 정보가 없어 업로드는 직접 해야 한다. 방법은 [05 문서 §10](05-github-workflow.md) 아래 "처음 한 번" 참고.
+- ~~GitHub push~~ — 2026-12-23 해결: `gh` 로그인 후 `main` 업로드. 남은 일: 저장소 Settings에서 브랜치 보호·비밀값 검사 켜기 ([05 문서 §5·§7](05-github-workflow.md)).
