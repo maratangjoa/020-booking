@@ -72,3 +72,15 @@ export function createLocalStore<T>(key: string, fallback: T, isValid: (v: unkno
     use: () => useSyncExternalStore(subscribe, read, () => fallback),
   }
 }
+
+/** Same interface, memory only: for state the server owns (the session), so nothing is left behind on the device. */
+export function createMemoryStore<T>(initial: T): LocalStore<T> {
+  const listeners = new Set<() => void>()
+  let value = initial
+  const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+  const set: LocalStore<T>['set'] = (next) => {
+    value = typeof next === 'function' ? (next as (p: T) => T)(value) : next
+    listeners.forEach((l) => l())
+  }
+  return { get: () => value, set, use: () => useSyncExternalStore(subscribe, () => value, () => initial) }
+}

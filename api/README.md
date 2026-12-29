@@ -17,7 +17,7 @@ Migrations and bootstrap SQL live in the private `db/` folder, which is not in g
 Set `O2O_DB_DIR` if it is not at `../db`.
 
 One-time bootstrap, as the owner, in order: `db/bootstrap/00_roles.sql`, `01_app_login.sql`,
-`02_flyway_schema.sql`. Then set a password for `o2o_app`.
+`02_flyway_schema.sql`, `03_auth_role.sql`. Then set a password for `o2o_app`.
 
 | Variable | Default | Note |
 |---|---|---|
@@ -27,9 +27,20 @@ One-time bootstrap, as the owner, in order: `db/bootstrap/00_roles.sql`, `01_app
 | `FLYWAY_USER` / `FLYWAY_PASSWORD` | `o2o_migrator` / empty | Supabase: `postgres.<project-ref>` |
 | `DB_POOL_SIZE` | `5` | |
 | `FLYWAY_ENABLED` | `true` | `false` for the long-running service |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | The origin the browser sees (web app). Every redirect is built from it; https off localhost |
+| `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/customer` | https off localhost. Discovery runs at startup |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | `o2o-bff` / empty | Confidential client of the `customer` realm |
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Session store (Valkey) |
+| `REDIS_PASSWORD` / `REDIS_SSL` | empty / `false` | Off localhost both are required, or the app refuses to start |
+| `SESSION_COOKIE_SECURE` | `true` | `false` only for plain-http localhost |
+| `FORWARD_HEADERS_STRATEGY` | `none` | `native` only behind an edge proxy that overwrites `X-Forwarded-For`; otherwise clients can choose the audited IP |
+
+Local login stack (Keycloak, its DB, Valkey): `cp infra/.env.example infra/.env`, fill in values, then
+`docker compose -f infra/compose.yaml --env-file infra/.env up -d`. Test users `google.tester` etc. live in the
+local-only `mock-social` realm (password `MOCK_USER_PASSWORD`).
 
 ```bash
-./gradlew bootRun          # GET /actuator/health -> 200; everything else -> 401
+./gradlew bootRun          # GET /actuator/health -> 200; /api/** -> 401 JSON until login
 ./gradlew test             # RLS tests need Docker (Testcontainers) and db/; otherwise they skip
 ```
 

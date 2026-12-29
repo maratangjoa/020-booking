@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { SessionBootstrap } from '@/components/auth/SessionBootstrap'
 import { AppBanner } from '@/components/layout/AppBanner'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { BottomNav } from '@/components/layout/BottomNav'
@@ -21,6 +22,8 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
       <Footer />
       <Suspense><BottomNav /></Suspense>
       <Toaster />
+      {/* Reads the URL path, so it sits behind Suspense like the header. */}
+      <Suspense><SessionBootstrap /></Suspense>
     </div>
   )
 }
