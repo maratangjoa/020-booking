@@ -12,3 +12,5 @@ coverage/
 *.pem
 *.key
 !.env.example
+# Supabase CLI cache (project ref)
+/supabase/.temp/
