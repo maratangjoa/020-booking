@@ -1,5 +1,8 @@
 # local agent/tool state
 .omc/
+# private planning docs and DB schema: kept on this machine only, never pushed
+/docs/
+/db/
 # build and deps (web/.gitignore covers the rest)
 node_modules/
 .next/
@@ -9,3 +12,5 @@ coverage/
 *.pem
 *.key
 !.env.example
+# Supabase CLI cache (project ref)
+/supabase/.temp/
