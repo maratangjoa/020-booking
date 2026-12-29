@@ -1,0 +1,24 @@
+.page { max-width: 1120px; margin: 0 auto; padding: 32px 16px 80px; }
+.header { margin-bottom: 24px; }
+.header h1 { font-size: var(--fs-title); color: var(--text-strong); }
+.header p { color: var(--text-sub); font-size: var(--fs-sub); margin-top: 4px; }
+
+.toc { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; overflow-x: auto; padding: 10px 6px; margin-bottom: 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.toc a { flex: none; padding: 6px 14px; border-radius: 999px; background: var(--bg-grouped); color: var(--text); font-size: var(--fs-sub); font-weight: 600; }
+.toc a:hover { color: var(--brand); }
+
+.section { padding-top: 40px; scroll-margin-top: 56px; }
+.section > h2 { font-size: var(--fs-section); color: var(--text-strong); }
+.source { color: var(--text-weak); font-size: var(--fs-sub); margin: 4px 0 16px; }
+.section h3 { font-size: var(--fs-strong); color: var(--text-strong); margin: 24px 0 10px; }
+
+.card { border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; background: var(--bg); }
+.diagram { overflow-x: auto; }
+.diagram svg { max-width: 100%; height: auto; }
+.loading { color: var(--text-weak); font-size: var(--fs-sub); padding: 24px 0; text-align: center; }
+.pre { overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-sub); line-height: 1.6; color: var(--text); white-space: pre; }
+
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid h3 { margin-top: 0; }
+.grid li { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sub); }
+.grid li:last-child { border-bottom: 0; }
