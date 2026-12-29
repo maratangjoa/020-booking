@@ -44,8 +44,32 @@ services:
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:
       - "127.0.0.1:8180:8180"
+    # No curl in the image: bash (named explicitly, /dev/tcp is bash-only) asks the management port, which answers once the realm import is done.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      start_period: 60s
+      retries: 60
     depends_on:
       keycloak-db:
+        condition: service_healthy
+
+  # One-shot: points each social login at the real provider or the mock (docs/12). Re-runs on every `up`.
+  keycloak-config:
+    image: quay.io/keycloak/keycloak:26.8.4
+    entrypoint: ["/config/configure-idp.sh"]
+    environment:
+      KC_URL: http://keycloak:8180
+      KC_ADMIN_USER: admin
+      KC_CLI_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      MOCK_SOCIAL_SECRET: ${MOCK_SOCIAL_SECRET}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+    volumes:
+      - ./keycloak-config:/config:ro
+    restart: "no"
+    depends_on:
+      keycloak:
         condition: service_healthy
 
   valkey:

@@ -25,7 +25,17 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8180/realms/customer/broker/google/endpoint/logout_response##http://localhost:8180/realms/customer/broker/kakao/endpoint/logout_response##http://localhost:8180/realms/customer/broker/naver/endpoint/logout_response"
-      }
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "web-origins",
+        "roles"
+      ],
+      "optionalClientScopes": [
+        "email",
+        "profile"
+      ]
     }
   ],
   "users": [
