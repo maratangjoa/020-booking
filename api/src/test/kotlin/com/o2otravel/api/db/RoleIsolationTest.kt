@@ -18,7 +18,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 /** The DB-enforced rules from V8, exercised through the same ActorTransactions the API uses. */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-@EnabledIf("com.o2otravel.api.TestcontainersConfiguration#dbAvailable")
+@EnabledIf(
+    "com.o2otravel.api.TestcontainersConfiguration#dbAvailable",
+    disabledReason = "RLS NOT VERIFIED: needs Docker and the private db/ folder",
+)
 class RoleIsolationTest @Autowired constructor(
     private val actors: ActorTransactions,
     private val jdbc: JdbcClient,

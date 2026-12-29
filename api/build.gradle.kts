@@ -50,4 +50,7 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	// RLS tests skip without Docker or the private db/ folder; print skips so a green run is not mistaken for a full one.
+	testLogging { events("skipped", "failed") }
+	System.getProperty("o2o.db-dir")?.let { systemProperty("o2o.db-dir", it) }
 }

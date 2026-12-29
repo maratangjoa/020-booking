@@ -34,4 +34,8 @@ One-time bootstrap, as the owner, in order: `db/bootstrap/00_roles.sql`, `01_app
 ```
 
 The Supabase CA is the one Supabase publishes (`prod-ca-2021.crt`). System CAs alone do not validate the
-Supabase certificate chain.
+Supabase certificate chain. The app refuses to start if a non-local URL lacks `sslmode=verify-full` or the
+`sslrootcert` file is unreadable; with a readable but wrong CA it starts, every DB connection fails, and health is 503.
+
+RLS tests print `SKIPPED` (reason: `RLS NOT VERIFIED`) without Docker or `db/`. A PR that changes `db/` needs a local
+`./gradlew test --rerun` with no skips.
