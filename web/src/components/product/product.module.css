@@ -14,6 +14,9 @@
 .room:has(input:checked) { border-color: var(--brand); background: #f7faff; box-shadow: 0 0 0 3px var(--brand-weak); }
 .room:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 .room input { position: absolute; opacity: 0; pointer-events: none; }
+/* Sold out / over capacity, and the room list shown before dates are picked: not pressable. */
+.room:has(input:disabled), .roomInfo { cursor: default; background: var(--surface-sub, #f6f7f9); }
+.room:has(input:disabled):hover, .room:has(input:disabled):active { border-color: var(--line); transform: none; }
 .roomTop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .review { display: grid; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--line); }

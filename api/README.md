@@ -26,6 +26,8 @@ One-time bootstrap, as the owner, in order: `db/bootstrap/00_roles.sql`, `01_app
 | `FLYWAY_URL` | `DB_URL` | |
 | `FLYWAY_USER` / `FLYWAY_PASSWORD` | `o2o_migrator` / empty | Supabase: `postgres.<project-ref>` |
 | `DB_POOL_SIZE` | `5` | |
+| `DB_CONNECTION_TIMEOUT_MS` | `3000` | How long a request waits for a pooled connection |
+| `CATALOG_MAX_CONCURRENT_READS` | `3` | Connections public stay reads may hold at once; keep below `DB_POOL_SIZE` |
 | `FLYWAY_ENABLED` | `true` | `false` for the long-running service |
 | `PUBLIC_BASE_URL` | `http://localhost:3000` | The origin the browser sees (web app). Every redirect is built from it; https off localhost |
 | `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/customer` | https off localhost. Discovery runs at startup |

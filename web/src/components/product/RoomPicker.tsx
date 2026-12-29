@@ -2,40 +2,58 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { getOffers, type StayDetail, type StayOffer } from '@/lib/catalog'
 import { addDays, daysBetween, isIsoDate } from '@/lib/dates'
 import { formatKRW, formatShortDate } from '@/lib/format'
-import type { Stay } from '@/mocks/stays'
 import { LIMITS } from '@/lib/search/types'
+import { useCatalog } from '../stay/useCatalog'
 import { useToday } from '../useToday'
 import ui from '../ui/ui.module.css'
 import { ReserveBar, type DraftInput } from './ReserveBar'
 import s from './product.module.css'
 
-function cancelText(days: number | null, checkIn: string): string {
-  if (days === null) return '예약 후 취소·환불이 안 돼요'
-  return checkIn ? `${formatShortDate(addDays(checkIn, -days))}까지 무료 취소` : `체크인 ${days}일 전까지 무료 취소`
+function cancelText(offer: StayOffer, checkIn: string): string {
+  if (!offer.refundable) return '예약 후 취소·환불이 안 돼요'
+  if (offer.freeCancelDays === null) return '취소하면 수수료가 있어요'
+  return `${formatShortDate(addDays(checkIn, -offer.freeCancelDays))}까지 무료 취소`
 }
 
-export function RoomPicker({ stay }: { stay: Stay }) {
+function unavailableText(o: StayOffer): string {
+  if (o.unavailableReason === 'OCCUPANCY') return '인원이 객실 최대 인원을 넘어요'
+  if (o.unavailableReason === 'MIN_STAY') return `이 날짜는 ${o.minStay}박 이상 예약할 수 있어요`
+  return '선택한 날짜에 남은 객실이 없어요'
+}
+
+const keyOf = (o: StayOffer) => `${o.roomTypeId}:${o.ratePlanId}`
+const clamp = (raw: string | null, fallback: number, min: number, max: number) => Math.min(max, Math.max(min, Number(raw) || fallback))
+
+export function RoomPicker({ stay }: { stay: StayDetail }) {
   const sp = useSearchParams()
   const today = useToday()
   const [checkIn, setCheckIn] = useState(isIsoDate(sp.get('checkIn') ?? '') ? sp.get('checkIn')! : '')
   const [checkOut, setCheckOut] = useState(isIsoDate(sp.get('checkOut') ?? '') ? sp.get('checkOut')! : '')
-  const [roomId, setRoomId] = useState<string | null>(null)
-  const rooms = Math.min(LIMITS.maxRooms, Math.max(1, Number(sp.get('rooms')) || 1))
-  const adults = Math.min(LIMITS.maxPassengers, Math.max(1, Number(sp.get('adults')) || 2))
+  const [picked, setPicked] = useState<string | null>(null)
+  const rooms = clamp(sp.get('rooms'), 1, 1, LIMITS.maxRooms)
+  const adults = clamp(sp.get('adults'), 2, rooms, LIMITS.maxPassengers)
+  const children = clamp(sp.get('children'), 0, 0, LIMITS.maxPassengers - adults)
   const nights = checkIn && checkOut ? daysBetween(checkIn, checkOut) : 0
-  const datesOk = nights >= 1 && nights <= LIMITS.maxNights && (!today || checkIn >= today)
-  const room = stay.rooms.find((r) => r.id === roomId) ?? null
+  const datesOk = Boolean(today) && nights >= 1 && nights <= LIMITS.maxNights && checkIn >= today
+  const query = { checkIn, checkOut, rooms, adults, children }
+  const offers = useCatalog(datesOk ? `${stay.id}|${checkIn}|${checkOut}|${rooms}|${adults}|${children}` : null, () => getOffers(stay.id, query))
+  // A pick survives a date change only while that offer is still bookable.
+  const offer = offers.status === 'ready' ? offers.data.find((o) => keyOf(o) === picked && o.available) ?? null : null
 
-  const draft: DraftInput | null = room && datesOk ? {
-    kind: 'stay', productHref: `/stay/${stay.id}`, title: stay.name, subtitle: `${room.name} · ${nights}박${rooms > 1 ? ` · 객실 ${rooms}개` : ''}`,
-    startDate: checkIn, endDate: checkOut, travellers: `성인 ${adults}`,
-    lineItems: [{ label: `객실 요금 ${nights}박${rooms > 1 ? ` × ${rooms}실` : ''} (세금·수수료 포함)`, amount: room.nightly * nights * rooms }],
+  const draft: DraftInput | null = offer && offer.total !== null && datesOk ? {
+    kind: 'stay', productHref: `/stay/${stay.id}`, title: stay.name,
+    subtitle: `${offer.roomName} · ${offer.planName} · ${nights}박${rooms > 1 ? ` · 객실 ${rooms}개` : ''}`,
+    startDate: checkIn, endDate: checkOut, travellers: `성인 ${adults}${children ? ` · 아동 ${children}` : ''}`,
+    lineItems: [{ label: `객실 요금 ${nights}박${rooms > 1 ? ` × ${rooms}실` : ''} (세금·수수료 포함)`, amount: offer.total }],
     supplier: stay.name,
-    cancelPolicy: { freeUntil: room.freeCancelDays === null ? null : `${addDays(checkIn, -room.freeCancelDays)}T14:59:59Z`, feeRate: 1 },
-    needsPassport: false, imageUrl: stay.images[0].src,
+    cancelPolicy: { freeUntil: offer.refundable && offer.freeCancelDays !== null ? `${addDays(checkIn, -offer.freeCancelDays)}T14:59:59Z` : null, feeRate: 1 },
+    needsPassport: false, imageUrl: stay.images[0]?.url,
   } : null
+
+  const note = !datesOk ? '날짜를 선택해 주세요' : !offer ? '객실을 선택해 주세요' : `${nights}박 총액 · 세금·수수료 포함`
 
   return (
     <section className={ui.stack} aria-labelledby="rooms-title">
@@ -48,31 +66,51 @@ export function RoomPicker({ stay }: { stay: Stay }) {
           <input className={ui.input} type="date" value={checkOut} min={checkIn ? addDays(checkIn, 1) : today || undefined} onChange={(e) => setCheckOut(e.target.value)} />
         </label>
       </div>
-      {!datesOk && <p className={ui.caption} role="status">{checkIn && checkOut ? '체크아웃은 체크인 다음 날부터, 최대 30박까지 고를 수 있어요.' : '날짜를 고르면 숙박 기간 전체 총액을 보여드려요.'}</p>}
-      <div className={ui.stack} role="radiogroup" aria-labelledby="rooms-title">
-        {stay.rooms.map((r, i) => {
-          const total = r.nightly * Math.max(1, nights) * rooms
-          return (
-            <label key={r.id} className={`${s.room} ${ui.reveal}`} style={{ '--i': i } as React.CSSProperties}>
-              <input type="radio" name="room" value={r.id} checked={roomId === r.id} onChange={() => setRoomId(r.id)} />
-              <span className={s.roomTop}>
-                <span className={ui.stack} style={{ gap: 2 }}>
-                  <span className={ui.strong}>{r.name}</span>
-                  <span className={ui.caption}>{r.beds} · 기준 {r.capacity}인{r.breakfast ? ' · 조식 포함' : ''}</span>
+      {!datesOk ? (
+        <>
+          <p className={ui.caption} role="status">{checkIn && checkOut ? '체크아웃은 체크인 다음 날부터, 최대 30박까지 고를 수 있어요.' : '날짜를 고르면 남은 객실과 숙박 기간 전체 총액을 보여드려요.'}</p>
+          <ul className={ui.stack}>
+            {stay.rooms.map((r) => (
+              <li key={r.id} className={`${s.room} ${s.roomInfo}`}>
+                <span className={ui.strong}>{r.name}</span>
+                <span className={ui.caption}>{r.beds ? `${r.beds} · ` : ''}기준 {r.baseOccupancy}인 · 최대 {r.maxOccupancy}인</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : offers.status === 'loading' ? <div className={ui.skeleton} style={{ height: 240 }} aria-label="객실 요금을 불러오는 중" />
+        : offers.status === 'error' ? <p className={ui.caption} role="alert">{offers.message}</p>
+        : offers.data.length === 0 ? <p className={ui.caption} role="status">이 날짜에는 판매 중인 객실이 없어요.</p>
+        : (
+          <div className={ui.stack} role="radiogroup" aria-labelledby="rooms-title">
+            {offers.data.map((o, i) => (
+              <label key={keyOf(o)} className={`${s.room} ${ui.reveal}`} style={{ '--i': i } as React.CSSProperties} aria-disabled={!o.available}>
+                <input type="radio" name="room" value={keyOf(o)} checked={picked === keyOf(o) && o.available} disabled={!o.available} onChange={() => setPicked(keyOf(o))} />
+                <span className={s.roomTop}>
+                  <span className={ui.stack} style={{ gap: 2 }}>
+                    <span className={ui.strong}>{o.roomName} · {o.planName}</span>
+                    <span className={ui.caption}>{o.beds ? `${o.beds} · ` : ''}최대 {o.maxOccupancy}인{o.breakfast ? ' · 조식 포함' : ''}</span>
+                  </span>
+                  <span style={{ textAlign: 'right' }}>
+                    {o.available && o.total !== null ? (
+                      <>
+                        {o.compareTotal !== null && o.compareTotal > o.total && <s className={ui.strike} style={{ display: 'block' }}>{formatKRW(o.compareTotal)}</s>}
+                        <strong className={ui.price}>{formatKRW(o.total)}</strong>
+                        <span className={ui.caption} style={{ display: 'block' }}>{nights}박 총액 · 세금 포함</span>
+                      </>
+                    ) : <span className={ui.caption}>{unavailableText(o)}</span>}
+                  </span>
                 </span>
-                <span style={{ textAlign: 'right' }}>
-                  <strong className={ui.price}>{formatKRW(total)}</strong>
-                  <span className={ui.caption} style={{ display: 'block' }}>{Math.max(1, nights)}박 총액 · 세금 포함</span>
-                </span>
-              </span>
-              <span className={ui.badge} data-tone={r.freeCancelDays === null ? 'danger' : 'success'} style={{ justifySelf: 'start' }}>
-                {cancelText(r.freeCancelDays, checkIn)}
-              </span>
-            </label>
-          )
-        })}
-      </div>
-      <ReserveBar draft={draft} note={!room ? '객실을 선택해 주세요' : !datesOk ? '날짜를 선택해 주세요' : `${nights}박 총액 · 세금·수수료 포함`} />
+                {o.available && (
+                  <span className={ui.badge} data-tone={o.refundable && o.freeCancelDays !== null ? 'success' : 'danger'} style={{ justifySelf: 'start' }}>
+                    {cancelText(o, checkIn)}
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        )}
+      <ReserveBar draft={draft} note={note} />
     </section>
   )
 }

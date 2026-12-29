@@ -1,4 +1,7 @@
-/** Calls to our own api (same origin through the Next rewrite), in the server's { success, data, error } envelope. */
+/**
+ * Calls to our own api in the server's { success, data, error } envelope. In the browser: same origin through the Next
+ * rewrite. On the Next server (no window): straight to API_ORIGIN, never cached, and without the visitor's cookies.
+ */
 export interface ApiError { code: string; message: string }
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError }
 
@@ -16,9 +19,10 @@ export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PU
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
   const token = method === 'GET' ? null : csrfToken()
   if (token) headers['X-XSRF-TOKEN'] = token
+  const url = typeof window === 'undefined' ? `${process.env.API_ORIGIN ?? 'http://127.0.0.1:8080'}${path}` : path
   let res: Response
   try {
-    res = await fetch(path, { method, headers, credentials: 'same-origin', body: init.body === undefined ? undefined : JSON.stringify(init.body) })
+    res = await fetch(url, { method, headers, credentials: 'same-origin', cache: 'no-store', body: init.body === undefined ? undefined : JSON.stringify(init.body) })
   } catch {
     return { ok: false, status: 0, error: NETWORK_ERROR }
   }

@@ -35,6 +35,14 @@ class RoleSwitchBoundaryTest {
         assertEquals(emptyList(), resolverSites)
     }
 
+    @Test
+    fun `only the catalog opens the public catalog role`() {
+        // The catalog role carries no user context, so only anonymous read-only catalog code may use it.
+        val sites = sourcesMatching(Regex("""readCatalog""")) { !it.startsWith(main.resolve("catalog")) && it.normalize() != allowed.normalize() }
+
+        assertEquals(emptyList(), sites)
+    }
+
     private val main = Path.of("src/main/kotlin/com/o2otravel/api")
 
     private fun sourcesMatching(pattern: Regex, outside: (Path) -> Boolean): List<String> = Files.walk(Path.of("src/main")).use { paths ->

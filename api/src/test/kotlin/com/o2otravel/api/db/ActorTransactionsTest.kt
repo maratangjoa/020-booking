@@ -26,4 +26,23 @@ class ActorTransactionsTest {
     fun `partner actor requires a tenant`() {
         assertFailsWith<IllegalArgumentException> { Actor(DbRole.PARTNER, UUID.randomUUID()) }
     }
+
+    @Test
+    fun `catalog reads beyond the limit are refused instead of queued`() {
+        val none = ActorTransactions(TransactionTemplate(), JdbcClient.create(DriverManagerDataSource()), catalogReadPermits = 0)
+
+        assertFailsWith<CatalogBusyException> { none.readCatalog { 1 } }
+    }
+
+    @Test
+    fun `a failed catalog read gives its slot back`() {
+        val one = ActorTransactions(TransactionTemplate(), JdbcClient.create(DriverManagerDataSource()), catalogReadPermits = 1)
+        TransactionSynchronizationManager.setActualTransactionActive(true)
+        try {
+            // Both fail inside the slot; if the first kept it, the second would be CatalogBusyException.
+            repeat(2) { assertFailsWith<IllegalStateException> { one.readCatalog { 1 } } }
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false)
+        }
+    }
 }

@@ -1,17 +1,21 @@
 'use client'
 
-import { findStay } from '@/mocks/stays'
+import { isStayId, staysByIds } from '@/lib/catalog'
 import { viewedStore } from '@/lib/stores'
 import { StayCard } from '../stay/StayCard'
+import { useCatalog } from '../stay/useCatalog'
 import { useHydrated } from '../ui/useHydrated'
 import ui from '../ui/ui.module.css'
 import s from './home.module.css'
 
 export function RecentlyViewed() {
-  const ids = viewedStore.use()
+  const ids = viewedStore.use().filter(isStayId)
   const hydrated = useHydrated()
-  const stays = ids.map(findStay).filter((x) => x !== undefined)
-  if (!hydrated || stays.length === 0) return null
+  const result = useCatalog(hydrated && ids.length ? ids.join(',') : null, () => staysByIds(ids), true)
+  // A side section: while loading or if the api is down, show nothing rather than a broken shelf.
+  const seen = new Set(ids)
+  const stays = result.status === 'ready' && ids.length ? result.data.filter((st) => seen.has(st.id)) : []
+  if (stays.length === 0) return null
   return (
     <section className={s.section} aria-labelledby="viewed-title">
       <div className={s.sectionHead}>

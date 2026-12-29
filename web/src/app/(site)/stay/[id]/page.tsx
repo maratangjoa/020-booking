@@ -1,8 +1,8 @@
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { Suspense, cache } from 'react'
 import type { Metadata } from 'next'
-import { STAYS, findStay } from '@/mocks/stays'
+import { getStay, isStayId, kindLabel, shownImages } from '@/lib/catalog'
 import { PageBar } from '@/components/ui/PageBar'
 import { WishButton } from '@/components/ui/WishButton'
 import { Icon } from '@/components/ui/Icon'
@@ -11,12 +11,17 @@ import { ViewTracker } from '@/components/product/ViewTracker'
 import ui from '@/components/ui/ui.module.css'
 import s from '@/components/product/product.module.css'
 
-export function generateStaticParams() {
-  return STAYS.map((st) => ({ id: st.id }))
-}
+/** One api call per request, shared by the metadata and the page. 404 → null; anything else → error page. */
+const loadStay = cache(async (id: string) => {
+  if (!isStayId(id)) return null
+  const r = await getStay(id)
+  if (r.ok) return { ...r.data, images: shownImages(r.data.images) }
+  if (r.status === 404) return null
+  throw new Error(`stay api ${r.status}`)
+})
 
 export async function generateMetadata({ params }: PageProps<'/stay/[id]'>): Promise<Metadata> {
-  const stay = findStay((await params).id)
+  const stay = await loadStay((await params).id).catch(() => null)
   return { title: stay?.name ?? '숙소' }
 }
 
@@ -29,7 +34,7 @@ export default function StayPage({ params }: PageProps<'/stay/[id]'>) {
 }
 
 async function StayBody({ params }: { params: PageProps<'/stay/[id]'>['params'] }) {
-  const stay = findStay((await params).id)
+  const stay = await loadStay((await params).id)
   if (!stay) notFound()
   return (
     <>
@@ -37,15 +42,15 @@ async function StayBody({ params }: { params: PageProps<'/stay/[id]'>['params'] 
       <PageBar title={stay.name} fallback="/search/stay" right={<WishButton stayId={stay.id} name={stay.name} />} />
       <div className={s.gallery} tabIndex={0} aria-label={`${stay.name} 사진 ${stay.images.length}장, 옆으로 넘겨 보세요`}>
         {stay.images.map((img, i) => (
-          <div key={img.src + i} className={s.slide}><Image src={img.src} alt={img.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" priority={i === 0} /></div>
+          <div key={img.url + i} className={s.slide}><Image src={img.url} alt={img.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" priority={i === 0} /></div>
         ))}
         <span className={s.counter} aria-hidden="true">사진 {stay.images.length}장</span>
       </div>
       <div className={s.wrap}>
         <div className={`${s.headline} ${ui.reveal}`}>
-          <p className={ui.caption}>{stay.kind} · {stay.region} {stay.area}</p>
+          <p className={ui.caption}>{kindLabel(stay.kind)} · {stay.regionName}{stay.area ? ` ${stay.area}` : ''}</p>
           <h1 className={ui.title}>{stay.name}</h1>
-          <a href="#reviews" className={s.rating}><Icon name="star" size={16} />{stay.rating.toFixed(1)} <span className={ui.caption}>후기 {stay.reviewCount.toLocaleString('ko-KR')}개</span></a>
+          {stay.rating !== null && <a href="#reviews" className={s.rating}><Icon name="star" size={16} />{stay.rating.toFixed(1)} <span className={ui.caption}>후기 {stay.reviewCount.toLocaleString('ko-KR')}개</span></a>}
           <p className={ui.sub}>{stay.description}</p>
         </div>
         <div className={s.facts}>
@@ -53,34 +58,21 @@ async function StayBody({ params }: { params: PageProps<'/stay/[id]'>['params'] 
           <div className={s.fact}><span className={ui.caption}>체크아웃</span><strong>{stay.checkOut} 이전</strong></div>
         </div>
         <div className={ui.cluster}>{stay.amenities.map((a) => <span key={a} className={ui.badge}>{a}</span>)}</div>
-        {stay.onSiteFee && (
-          <p className={ui.cardFlat} style={{ display: 'flex', gap: 8, color: 'var(--warning)' }}>
-            <Icon name="info" size={20} />현장 결제 별도: {stay.onSiteFee.label} {stay.onSiteFee.amount.toLocaleString('ko-KR')}원
+        {stay.onsiteFees.map((fee) => (
+          <p key={fee.label} className={ui.cardFlat} style={{ display: 'flex', gap: 8, color: 'var(--warning)' }}>
+            <Icon name="info" size={20} />현장 결제 별도: {fee.label} {fee.amount.toLocaleString('ko-KR')}원
           </p>
-        )}
+        ))}
+        <p className={ui.caption}>{stay.address}</p>
         <hr className={ui.thickDivider} />
         <Suspense fallback={<div className={ui.skeleton} style={{ height: 320 }} />}>
           <RoomPicker stay={stay} />
         </Suspense>
         <hr className={ui.thickDivider} />
         <section id="reviews" aria-labelledby="reviews-title" className={ui.stack}>
-          <div className={ui.split}>
-            <h2 className={ui.sectionTitle} id="reviews-title">후기</h2>
-            <span className={s.rating}><Icon name="star" size={16} />{stay.rating.toFixed(1)}</span>
-          </div>
+          <h2 className={ui.sectionTitle} id="reviews-title">후기</h2>
           <p className={ui.caption}>실제로 이용을 마친 고객만 후기를 쓸 수 있어요.</p>
-          <ul>
-            {stay.reviews.map((r) => (
-              <li key={r.id} className={s.review}>
-                <span className={ui.split}>
-                  <span className={s.stars} aria-label={`5점 만점에 ${r.rating}점`}>{Array.from({ length: r.rating }, (_, i) => <Icon key={i} name="star" size={14} />)}</span>
-                  <span className={ui.caption}>{r.author} · {r.date}</span>
-                </span>
-                <span className={ui.caption}>{r.room} 이용</span>
-                <p>{r.text}</p>
-              </li>
-            ))}
-          </ul>
+          <p className={ui.empty}>아직 후기가 없어요. 첫 이용 후기가 곧 올라올 거예요.</p>
         </section>
         <hr className={ui.thickDivider} />
         <section aria-labelledby="policy-title" className={ui.stack}>
