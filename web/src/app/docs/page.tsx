@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Metadata } from 'next'
 import { bulletGroups, codeBlocks, flowToMermaid, section, titledParagraphs } from '@/lib/docsContent'
@@ -7,8 +7,9 @@ import styles from './docs.module.css'
 
 export const metadata: Metadata = { title: '설계 문서', robots: { index: false, follow: false } }
 
-// shortcut: reads ../docs at build time, so deploys must include the repo root (not web/ alone).
-const readDoc = (name: string): string => readFileSync(path.join(process.cwd(), '..', 'docs', name), 'utf8')
+// docs/ is git-ignored (private), so it exists only on the author's machine; CI and deploys show a notice.
+const DOCS_DIR = path.join(process.cwd(), '..', 'docs')
+const readDoc = (name: string): string => readFileSync(path.join(DOCS_DIR, name), 'utf8')
 
 const SECTIONS = [
   { id: 'erd', label: 'ERD' },
@@ -18,6 +19,16 @@ const SECTIONS = [
 ] as const
 
 export default function DocsPage() {
+  if (!existsSync(DOCS_DIR)) {
+    return (
+      <main className={styles.page}>
+        <header className={styles.header}>
+          <h1>설계 문서</h1>
+          <p>설계 문서는 비공개라 작성자 컴퓨터에서만 볼 수 있습니다.</p>
+        </header>
+      </main>
+    )
+  }
   const dataDoc = readDoc('01-data-design.md')
   const iaDoc = readDoc('02-customer-web-ia.md')
   const roadmapDoc = readDoc('07-roadmap.md')
