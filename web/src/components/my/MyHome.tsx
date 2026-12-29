@@ -1,17 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { couponState } from '@/lib/booking/pricing'
 import { tabOf } from '@/lib/booking/status'
 import { formatShortDate } from '@/lib/format'
-import { bookingsStore, couponsStore, pointBalance, pointsStore, sessionStore, signOut, wishlistStore } from '@/lib/stores'
+import { bookingsStore, couponsStore, pointBalance, pointsStore, sessionStore, wishlistStore } from '@/lib/stores'
+import { signOutOrNotify } from '../auth/signOutAction'
 import { MEMBERSHIP_EXAMPLE } from '@/mocks/member'
 import { useNowMinute, useToday } from '../useToday'
 import { CountUp } from '../ui/CountUp'
 import { Icon, type IconName } from '../ui/Icon'
 import { RequireAuth } from '../ui/RequireAuth'
-import { toast } from '../ui/toast'
 import ui from '../ui/ui.module.css'
 import { StatusBadge } from './StatusBadge'
 import s from './my.module.css'
@@ -37,7 +36,6 @@ export function MyHome() {
 }
 
 function MyHomeBody() {
-  const router = useRouter()
   const today = useToday()
   const now = useNowMinute() ?? 0
   const session = sessionStore.use()
@@ -91,7 +89,7 @@ function MyHomeBody() {
         ))}
       </nav>
       <div className={ui.cluster}>
-        <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => { signOut(); toast('로그아웃했어요'); router.push('/') }}>로그아웃</button>
+        <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => void signOutOrNotify()}>로그아웃</button>
         <Link href="/my/withdrawal" className={`${ui.btn} ${ui.ghost}`} style={{ color: 'var(--text-sub)' }}>회원 탈퇴</Link>
       </div>
     </div>

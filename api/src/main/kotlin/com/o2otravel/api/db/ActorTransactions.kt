@@ -28,9 +28,18 @@ data class Actor(val role: DbRole, val userId: UUID, val tenantId: UUID? = null)
 @Component
 class ActorTransactions(private val tx: TransactionTemplate, private val jdbc: JdbcClient) {
 
+    fun <T> run(actor: Actor, block: () -> T): T =
+        inContext(actor.role.pgRole, actor.role.statementTimeout, actor.userId.toString(), actor.tenantId?.toString().orEmpty(), block)
+
+    /**
+     * Login-time identity lookup as o2o_auth_api, before any app user id is known (docs/09 A5).
+     * Only the auth package may call this (RoleSwitchBoundaryTest).
+     */
+    fun <T> runAsAuthResolver(block: () -> T): T = inContext(AUTH_ROLE, AUTH_TIMEOUT, "", "", block)
+
     // execute() is typed nullable; the cast only restores T (block's own null stays null).
     @Suppress("UNCHECKED_CAST")
-    fun <T> run(actor: Actor, block: () -> T): T {
+    private fun <T> inContext(role: String, timeout: String, user: String, tenant: String, block: () -> T): T {
         // Joining an outer transaction would overwrite its role and leave ours in place after we return.
         check(!TransactionSynchronizationManager.isActualTransactionActive()) { "ActorTransactions.run must not be nested in a transaction" }
         return tx.execute {
@@ -38,12 +47,17 @@ class ActorTransactions(private val tx: TransactionTemplate, private val jdbc: J
                 """select set_config('role', :role, true), set_config('statement_timeout', :timeout, true),
                           set_config('app.user_id', :user, true), set_config('app.tenant_id', :tenant, true)""",
             )
-                .param("role", actor.role.pgRole)
-                .param("timeout", actor.role.statementTimeout)
-                .param("user", actor.userId.toString())
-                .param("tenant", actor.tenantId?.toString().orEmpty())
+                .param("role", role)
+                .param("timeout", timeout)
+                .param("user", user)
+                .param("tenant", tenant)
                 .query().singleRow()
             block()
         } as T
+    }
+
+    private companion object {
+        const val AUTH_ROLE = "o2o_auth_api"
+        const val AUTH_TIMEOUT = "5s"
     }
 }

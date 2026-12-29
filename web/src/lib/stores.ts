@@ -1,6 +1,7 @@
 'use client'
 
-import { createLocalStore } from './localStore'
+import { api } from './api'
+import { createLocalStore, createMemoryStore } from './localStore'
 import type { Booking, BookingDraft, CancelPolicy, Coupon, LineItem } from './booking/types'
 import { STATUS } from './booking/status'
 import { SEED_BOOKINGS, SEED_COUPONS, SEED_POINTS, type PointEntry, type Provider } from '@/mocks/member'
@@ -10,8 +11,22 @@ export interface Session {
   name: string
   email: string
   providers: { id: Provider; linkedAt: string }[]
-  marketingOptIn: boolean
-  marketingChangedAt: string
+  /** Latest server-recorded marketing consents (app.consent_record). */
+  marketingEmail: boolean
+  marketingSms: boolean
+  /** The member signed in but has not yet agreed to the current required terms. */
+  onboardingRequired: boolean
+}
+
+/** GET /api/me (api MeController). */
+export interface MeResponse {
+  userId: string
+  displayName: string
+  emailMasked: string | null
+  provider: string | null
+  onboardingRequired: boolean
+  marketingEmail: boolean
+  marketingSms: boolean
 }
 
 // Stored data is untrusted (old schema, hand edits): check every field the screens render.
@@ -33,25 +48,43 @@ const isBooking = (v: unknown): v is Booking => isProduct(v) && isStr(v.status) 
 const isCoupon = (v: unknown): v is Coupon => isObj(v) && strings(v, ['id', 'title', 'expiresAt'])
   && numbers(v, ['amount', 'minSpend']) && Array.isArray(v.kinds)
 const isPoint = (v: unknown): v is PointEntry => isObj(v) && strings(v, ['id', 'date', 'label']) && isNum(v.amount)
-const isProviderLink = (v: unknown): v is Session['providers'][number] => isObj(v) && strings(v, ['id', 'linkedAt'])
-const isSession = (v: unknown): v is Session => isObj(v) && strings(v, ['memberId', 'name', 'email', 'marketingChangedAt'])
-  && typeof v.marketingOptIn === 'boolean' && Array.isArray(v.providers) && v.providers.every(isProviderLink)
+// The real session is the HttpOnly O2O_SID cookie held by the api (docs/09); this is only its in-memory view.
+export const sessionStore = createMemoryStore<Session | null>(null)
+/**
+ * 'loading' until the first /api/me answer, so pages do not flash a login prompt for a signed-in member.
+ * 'error' when the api could not answer (5xx, network): we do not know, so we must not say "signed out".
+ */
+export type SessionStatus = 'loading' | 'ready' | 'error'
+export const sessionStatusStore = createMemoryStore<SessionStatus>('loading')
 
-// shortcut: a client-side demo session standing in for Keycloak OIDC; real authorization happens on the server.
-export const sessionStore = createLocalStore<Session | null>('o2o.session.v1', null,
-  (v): v is Session | null => v === null || isSession(v))
+const isProvider = (v: string | null): v is Provider => v === 'google' || v === 'kakao' || v === 'naver'
 
-/** Remembers which demo accounts have already agreed to the terms (returning vs new member). */
-export const knownAccountsStore = createLocalStore<string[]>('o2o.accounts.v1', [], isArr<string>((x) => typeof x === 'string'))
+export function toSession(me: MeResponse): Session {
+  return {
+    memberId: me.userId,
+    name: me.displayName,
+    email: me.emailMasked ?? '',
+    providers: isProvider(me.provider) ? [{ id: me.provider, linkedAt: '' }] : [],
+    onboardingRequired: me.onboardingRequired,
+    marketingEmail: me.marketingEmail,
+    marketingSms: me.marketingSms,
+  }
+}
+
+/** Asks the api who is signed in. Only a 401 means signed out; any other failure is 'error' and can be retried. */
+export async function loadSession(): Promise<void> {
+  sessionStatusStore.set('loading')
+  const res = await api<MeResponse>('/api/me')
+  if (res.ok) sessionStore.set(toSession(res.data))
+  else if (res.status === 401) sessionStore.set(null)
+  sessionStatusStore.set(res.ok || res.status === 401 ? 'ready' : 'error')
+}
 
 export const bookingsStore = createLocalStore<Booking[]>('o2o.bookings.v1', SEED_BOOKINGS, isArr(isBooking))
 export const draftsStore = createLocalStore<BookingDraft[]>('o2o.drafts.v1', [], isArr(isDraft))
 export const couponsStore = createLocalStore<Coupon[]>('o2o.coupons.v1', SEED_COUPONS, isArr(isCoupon))
 export const pointsStore = createLocalStore<PointEntry[]>('o2o.points.v1', SEED_POINTS, isArr(isPoint))
 export const wishlistStore = createLocalStore<string[]>('o2o.wishlist.v1', [], isArr<string>((x) => typeof x === 'string'))
-export const notifyStore = createLocalStore<{ service: boolean; marketing: boolean; changedAt: string }>(
-  'o2o.notify.v1', { service: true, marketing: false, changedAt: '' },
-  (v): v is { service: boolean; marketing: boolean; changedAt: string } => isObj(v) && typeof v.service === 'boolean')
 
 export function pointBalance(entries: readonly PointEntry[]): number {
   return entries.filter((e) => !e.pending).reduce((s, e) => s + e.amount, 0)
@@ -63,8 +96,30 @@ export function newId(prefix: string): string {
   return `${prefix}${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}-${String(rand).padStart(5, '0')}`
 }
 
-export function signOut(): void {
+/** Keycloak's origin; the logout redirect may only go there or stay on our own site. */
+const AUTH_ORIGIN = process.env.NEXT_PUBLIC_AUTH_ORIGIN ?? 'http://localhost:8180'
+
+/** Where the browser may go after logout: our own origin or the identity provider, never anywhere else. */
+export function logoutTarget(redirectUrl: unknown, ownOrigin: string, authOrigin: string = AUTH_ORIGIN): string {
+  if (typeof redirectUrl !== 'string') return '/'
+  try {
+    const url = new URL(redirectUrl, ownOrigin)
+    return url.origin === ownOrigin || url.origin === authOrigin ? url.href : '/'
+  } catch {
+    return '/'
+  }
+}
+
+/**
+ * Ends the api session, then the Keycloak SSO session (the browser visits its logout URL, which comes back home).
+ * Returns false when the server did not end the session: the screen must not pretend the member is signed out.
+ */
+export async function signOut(): Promise<boolean> {
+  const res = await api<{ redirectUrl: string }>('/api/auth/logout', { method: 'POST' })
+  if (!res.ok && res.status !== 401) return false
   sessionStore.set(null)
+  window.location.assign(res.ok ? logoutTarget(res.data.redirectUrl, window.location.origin) : '/')
+  return true
 }
 
 const MAX_VIEWED = 8

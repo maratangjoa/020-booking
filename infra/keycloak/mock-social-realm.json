@@ -1,0 +1,78 @@
+{
+  "realm": "mock-social",
+  "enabled": true,
+  "displayName": "Mock social login (local only)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "customer-broker",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${MOCK_SOCIAL_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8180/realms/customer/broker/google/endpoint",
+        "http://localhost:8180/realms/customer/broker/kakao/endpoint",
+        "http://localhost:8180/realms/customer/broker/naver/endpoint"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8180/realms/customer/broker/google/endpoint/logout_response##http://localhost:8180/realms/customer/broker/kakao/endpoint/logout_response##http://localhost:8180/realms/customer/broker/naver/endpoint/logout_response"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "google.tester",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "google.tester@example.com",
+      "firstName": "테스터",
+      "lastName": "구글",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MOCK_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "kakao.tester",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "kakao.tester@example.com",
+      "firstName": "테스터",
+      "lastName": "카카오",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MOCK_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "naver.tester",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "naver.tester@example.com",
+      "firstName": "테스터",
+      "lastName": "네이버",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MOCK_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

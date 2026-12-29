@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { formatKRW } from '@/lib/format'
-import { draftsStore, newId, sessionStore } from '@/lib/stores'
+import { draftsStore, newId, sessionStatusStore, sessionStore } from '@/lib/stores'
 import type { BookingDraft } from '@/lib/booking/types'
 import ui from '../ui/ui.module.css'
 
@@ -14,6 +14,8 @@ const MAX_DRAFTS = 10
 export function ReserveBar({ draft, disabled = false, note }: { draft: DraftInput | null; disabled?: boolean; note?: string }) {
   const router = useRouter()
   const [isBusy, setIsBusy] = useState(false)
+  // Until /api/me answers we cannot tell a member from a guest, and a guest is sent through login.
+  const isChecking = sessionStatusStore.use() === 'loading'
   const total = draft ? draft.lineItems.reduce((s, i) => s + i.amount, 0) : 0
 
   const reserve = () => {
@@ -36,7 +38,7 @@ export function ReserveBar({ draft, disabled = false, note }: { draft: DraftInpu
             </>
           ) : <p className={ui.caption}>{note ?? '옵션을 선택해 주세요'}</p>}
         </div>
-        <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg}`} style={{ minWidth: 148 }} disabled={!draft || disabled || isBusy} onClick={reserve}>
+        <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg}`} style={{ minWidth: 148 }} disabled={!draft || disabled || isBusy || isChecking} onClick={reserve}>
           {isBusy ? <span className={ui.spinner} style={{ width: 20, height: 20, borderWidth: 2 }} aria-label="이동 중" /> : '예약하기'}
         </button>
       </div>

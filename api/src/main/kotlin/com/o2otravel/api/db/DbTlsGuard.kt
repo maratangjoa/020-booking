@@ -20,7 +20,7 @@ class DbTlsGuard(
     }
 }
 
-private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "[::1]")
+internal val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "[::1]")
 
 /** Loopback is exempt; anything else needs sslmode=verify-full and a readable root CA file (sslrootcert). */
 fun requireVerifiedTls(jdbcUrl: String) {

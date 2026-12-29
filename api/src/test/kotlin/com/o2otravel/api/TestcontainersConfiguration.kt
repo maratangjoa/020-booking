@@ -4,6 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistrar
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.containers.BindMode
@@ -13,6 +14,7 @@ import org.testcontainers.utility.MountableFile
 
 /** Real PostgreSQL 17 with the private db/ bootstrap + migrations. Tests using it skip when db/ or Docker is missing (CI). */
 @TestConfiguration(proxyBeanMethods = false)
+@Import(TestAuthConfiguration::class)
 class TestcontainersConfiguration {
 
     @Bean
@@ -35,6 +37,7 @@ class TestcontainersConfiguration {
         // Fresh database: `app` is created by V1 itself, and there is nothing to baseline.
         registry.add("spring.flyway.schemas") { "flyway" }
         registry.add("spring.flyway.baseline-on-migrate") { "false" }
+        registry.add("management.health.redis.enabled") { "false" }
     }
 
     companion object {

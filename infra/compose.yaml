@@ -1,0 +1,58 @@
+# Local login stack for the api (docs/09 A8): Keycloak + its own Postgres + Valkey.
+# The app database stays the local PG17 from db/local/pg.sh.
+# Usage: cp infra/.env.example infra/.env (fill in values), then: docker compose -f infra/compose.yaml --env-file infra/.env up -d
+# Every port binds to 127.0.0.1 only.
+
+name: o2o-local
+
+services:
+  keycloak-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in infra/.env}
+    volumes:
+      - keycloak-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    # start-dev: plain http on localhost only. Production runs `start` behind TLS (docs/09 A10).
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      # Same port inside and outside the container, so the browser and Keycloak's own broker calls use one URL.
+      KC_HTTP_PORT: "8180"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in infra/.env}
+      # Read by the realm files' ${...} placeholders.
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set in infra/.env}
+      # The web origin the realm redirects back to; must equal the api's PUBLIC_BASE_URL.
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      MOCK_SOCIAL_SECRET: ${MOCK_SOCIAL_SECRET:?set in infra/.env}
+      MOCK_USER_PASSWORD: ${MOCK_USER_PASSWORD:?set in infra/.env}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8180:8180"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+
+  valkey:
+    image: valkey/valkey:9.2.2
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?set in infra/.env}", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  keycloak-db:

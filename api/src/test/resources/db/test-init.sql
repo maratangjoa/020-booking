@@ -4,6 +4,7 @@
 \connect o2o
 \i /bootstrap/01_app_login.sql
 \i /bootstrap/02_flyway_schema.sql
+\i /bootstrap/03_auth_role.sql
 -- Flyway runs as the real owner (as in production), not the container superuser.
 ALTER SCHEMA flyway OWNER TO o2o_migrator;
 ALTER ROLE o2o_app PASSWORD 'test';

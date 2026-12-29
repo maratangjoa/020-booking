@@ -1,15 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { tabOf } from '@/lib/booking/status'
-import { bookingsStore, couponsStore, knownAccountsStore, notifyStore, pointBalance, pointsStore, sessionStore, signOut, wishlistStore } from '@/lib/stores'
-import { PROVIDERS, type Provider } from '@/mocks/member'
+import { api } from '@/lib/api'
+import { bookingsStore, couponsStore, type MeResponse, pointBalance, pointsStore, sessionStore, toSession } from '@/lib/stores'
+import { PROVIDERS } from '@/mocks/member'
 import { FAQ } from '@/mocks/content'
 import { ProviderLogo } from '../auth/ProviderLogo'
 import { useToday } from '../useToday'
-import { BottomSheet } from '../ui/BottomSheet'
 import { Icon } from '../ui/Icon'
 import { PageBar } from '../ui/PageBar'
 import { RequireAuth } from '../ui/RequireAuth'
@@ -56,47 +56,21 @@ export function LoginMethodsPage() {
 }
 function LoginMethods() {
   const session = sessionStore.use()
-  const [busy, setBusy] = useState<Provider | null>(null)
   if (!session) return null
   const linked = new Set(session.providers.map((p) => p.id))
-  const link = (id: Provider) => {
-    setBusy(id)
-    // shortcut: stands in for an OIDC round trip that proves ownership of the new account before linking.
-    window.setTimeout(() => {
-      sessionStore.set((cur) => (cur ? { ...cur, providers: [...cur.providers, { id, linkedAt: new Date().toISOString() }] } : cur))
-      setBusy(null)
-      toast('계정을 연결했어요')
-    }, 900)
-  }
-  const unlink = (id: Provider) => {
-    if (linked.size <= 1) return
-    sessionStore.set((cur) => (cur ? { ...cur, providers: cur.providers.filter((p) => p.id !== id) } : cur))
-    toast('연결을 해제했어요')
-  }
   return (
     <div className={ui.stackLg} style={{ paddingTop: 8 }}>
-      <p className={ui.sub}>이메일이 같아도 계정을 자동으로 합치지 않아요. 연결하려면 그 계정으로 한 번 더 로그인해 주세요.</p>
+      <p className={ui.sub}>이메일이 같아도 계정을 자동으로 합치지 않아요.</p>
       <ul className={ui.list}>
-        {PROVIDERS.map((p) => {
-          const on = linked.has(p.id)
-          const since = session.providers.find((x) => x.id === p.id)?.linkedAt
-          return (
-            <li key={p.id} className={ui.row}>
-              <span className={s.providerBadge} data-p={p.id}><ProviderLogo id={p.id} size={16} /></span>
-              <span className={ui.rowMain}><span className={ui.rowTitle}>{p.label}</span><span className={ui.rowSub}>{on ? `${fmtDate(since ?? '')} 연결` : '연결 안 됨'}</span></span>
-              {on ? (
-                <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.sm}`} disabled={linked.size <= 1} onClick={() => unlink(p.id)}
-                  aria-describedby={linked.size <= 1 ? 'last-provider' : undefined}>해제</button>
-              ) : (
-                <button type="button" className={`${ui.btn} ${ui.secondary} ${ui.sm}`} disabled={busy !== null} aria-busy={busy === p.id} onClick={() => link(p.id)}>
-                  {busy === p.id ? <span className={ui.spinner} style={{ width: 16, height: 16, borderWidth: 2 }} aria-label="연결 중" /> : '연결'}
-                </button>
-              )}
-            </li>
-          )
-        })}
+        {PROVIDERS.map((p) => (
+          <li key={p.id} className={ui.row}>
+            <span className={s.providerBadge} data-p={p.id}><ProviderLogo id={p.id} size={16} /></span>
+            <span className={ui.rowMain}><span className={ui.rowTitle}>{p.label}</span><span className={ui.rowSub}>{linked.has(p.id) ? '이번 로그인에 사용' : '연결 안 됨'}</span></span>
+          </li>
+        ))}
       </ul>
-      {linked.size <= 1 && <p className={ui.caption} id="last-provider">로그인 수단이 하나뿐이면 해제할 수 없어요. 해제하면 다시 로그인할 수 없어요.</p>}
+      {/* Linking must prove ownership through a second OIDC login on the server (roadmap 8); a local toggle would lie. */}
+      <p className={ui.caption}>다른 소셜 계정 연결·해제는 준비 중이에요.</p>
     </div>
   )
 }
@@ -106,13 +80,19 @@ export function NotificationsPage() {
   return <Shell title="알림 설정" purpose="알림 설정은 로그인 후 바꿀 수 있어요."><Notifications /></Shell>
 }
 function Notifications() {
-  const pref = notifyStore.use()
-  const setMarketing = (on: boolean) => {
-    const at = new Date().toISOString()
-    notifyStore.set({ ...pref, marketing: on, changedAt: at })
-    sessionStore.set((cur) => (cur ? { ...cur, marketingOptIn: on, marketingChangedAt: at } : cur))
-    // The law requires telling the member the date and result of a consent change.
-    toast(`${fmtDate(at)} 마케팅 수신에 ${on ? '동의' : '거부'}했어요`)
+  const session = sessionStore.use()
+  const [isSaving, setIsSaving] = useState(false)
+  if (!session) return null
+  const isOn = session.marketingEmail || session.marketingSms
+  const setMarketing = async (on: boolean) => {
+    setIsSaving(true)
+    // One switch covers both channels here, as on the sign-up screen; the server keeps them as separate records.
+    const res = await api<MeResponse>('/api/me/marketing', { method: 'PUT', body: { email: on, sms: on } })
+    setIsSaving(false)
+    if (!res.ok) { toast(res.error.message); return }
+    sessionStore.set(toSession(res.data))
+    // 정보통신망법 제50조 ⑦: tell the member the date and result of a consent change, only once it is recorded.
+    toast(`${fmtDate(new Date().toISOString())} 마케팅 수신에 ${on ? '동의' : '거부'}했어요`)
   }
   return (
     <div className={ui.stackLg} style={{ paddingTop: 8 }}>
@@ -123,8 +103,9 @@ function Notifications() {
         </li>
         <li className={ui.row}>
           <label className={ui.rowMain} htmlFor="mk"><span className={ui.rowTitle}>혜택·이벤트 알림 (선택)</span>
-            <span className={ui.rowSub}>{pref.changedAt ? `${fmtDate(pref.changedAt)} ${pref.marketing ? '동의' : '거부'}` : '할인 쿠폰과 특가 소식을 보내드려요.'}</span></label>
-          <input id="mk" type="checkbox" role="switch" className={s.toggle} checked={pref.marketing} onChange={(e) => setMarketing(e.target.checked)} />
+            <span className={ui.rowSub}>할인 쿠폰과 특가 소식을 보내드려요.</span></label>
+          <input id="mk" type="checkbox" role="switch" className={s.toggle} checked={isOn} disabled={isSaving} aria-busy={isSaving}
+            onChange={(e) => void setMarketing(e.target.checked)} />
         </li>
       </ul>
       <p className={ui.caption}>야간(21시~8시) 광고성 알림은 따로 동의한 경우에만 보내요.</p>
@@ -137,30 +118,13 @@ export function WithdrawalPage() {
   return <Shell title="회원 탈퇴" purpose="탈퇴는 본인 확인 후 진행할 수 있어요."><Withdrawal /></Shell>
 }
 function Withdrawal() {
-  const router = useRouter()
   const today = useToday()
   const session = sessionStore.use()
   const upcoming = bookingsStore.use().filter((b) => tabOf(b, today) === 'upcoming')
   const points = pointBalance(pointsStore.use())
   const coupons = couponsStore.use().filter((c) => !c.usedAt).length
-  const [agreed, setAgreed] = useState(false)
-  const [verified, setVerified] = useState(false)
-  const [isSheetOpen, setIsSheetOpen] = useState(false)
   if (!session) return null
   const blocked = upcoming.length > 0
-  const reauth = () => window.setTimeout(() => { setVerified(true); toast('본인 확인을 마쳤어요') }, 700)
-  const confirm = () => {
-    // shortcut: the server deletes or anonymises member data per the retention policy; this demo just clears local data.
-    bookingsStore.set([])
-    couponsStore.set([])
-    pointsStore.set([])
-    wishlistStore.set([])
-    const linked = new Set(session.providers.map((p) => `demo-${p.id}`))
-    knownAccountsStore.set((l) => l.filter((x) => !linked.has(x)))
-    signOut()
-    router.replace('/')
-    toast('탈퇴가 완료됐어요. 그동안 고마웠어요')
-  }
   return (
     <div className={ui.stackLg} style={{ paddingTop: 8 }}>
       <h1 className={ui.title}>탈퇴하기 전에 확인해 주세요</h1>
@@ -173,21 +137,11 @@ function Withdrawal() {
         <Link href="/my/bookings" className={`${ui.btn} ${ui.secondary} ${ui.lg}`}>예약 내역 보기</Link>
       ) : (
         <>
-          <label className={ui.cluster} style={{ gap: 10 }}>
-            <input type="checkbox" className={ui.check} checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>위 내용을 모두 확인했어요</span>
-          </label>
-          {verified
-            ? <p className={ui.cluster} style={{ color: 'var(--success)' }}><Icon name="check" size={18} /> 본인 확인 완료</p>
-            : <button type="button" className={`${ui.btn} ${ui.secondary} ${ui.lg}`} onClick={reauth}>소셜 계정으로 본인 확인</button>}
-          <button type="button" className={`${ui.btn} ${ui.danger} ${ui.lg}`} disabled={!agreed || !verified} onClick={() => setIsSheetOpen(true)}>탈퇴하기</button>
+          {/* Deletion runs on the server with re-authentication and the retention policy (roadmap 8); until then, no fake success. */}
+          <p className={ui.sub}>온라인 탈퇴는 준비 중이에요. 지금은 1:1 문의로 요청해 주세요.</p>
+          <Link href="/my/support" className={`${ui.btn} ${ui.secondary} ${ui.lg}`}>1:1 문의로 탈퇴 요청</Link>
         </>
       )}
-      <BottomSheet open={isSheetOpen} title="정말 탈퇴할까요?" onClose={() => setIsSheetOpen(false)}>
-        <p className={ui.sub}>적립금과 쿠폰이 사라지고, 같은 계정으로 다시 가입해도 복구되지 않아요.</p>
-        <button type="button" className={`${ui.btn} ${ui.danger} ${ui.lg} ${ui.block}`} onClick={confirm}>탈퇴할게요</button>
-        <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.lg} ${ui.block}`} onClick={() => setIsSheetOpen(false)}>더 써볼게요</button>
-      </BottomSheet>
     </div>
   )
 }

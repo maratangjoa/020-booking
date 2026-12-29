@@ -24,4 +24,20 @@ class RoleSwitchBoundaryTest {
 
         assertEquals(emptyList(), offenders)
     }
+
+    @Test
+    fun `only auth builds actors or opens the login-time auth role`() {
+        // An Actor decides which rows a query may touch, so it must come from the session identity, never request input.
+        val actorSites = sourcesMatching(Regex("""\bActor\(""")) { !it.startsWith(main.resolve("db")) && !it.startsWith(main.resolve("auth")) }
+        val resolverSites = sourcesMatching(Regex("""runAsAuthResolver""")) { !it.startsWith(main.resolve("auth")) && it.normalize() != allowed.normalize() }
+
+        assertEquals(emptyList(), actorSites)
+        assertEquals(emptyList(), resolverSites)
+    }
+
+    private val main = Path.of("src/main/kotlin/com/o2otravel/api")
+
+    private fun sourcesMatching(pattern: Regex, outside: (Path) -> Boolean): List<String> = Files.walk(Path.of("src/main")).use { paths ->
+        paths.filter { it.isRegularFile() && outside(it) && pattern.containsMatchIn(it.readText()) }.map { it.toString() }.toList()
+    }
 }

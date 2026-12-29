@@ -4,18 +4,21 @@ import kotlin.test.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
-/** Starts the full app without a database (Hikari connects lazily), so it also runs in CI. */
+/** Starts the full app without a database, Keycloak or Valkey (all connect lazily), so it also runs in CI. */
 @SpringBootTest(
     properties = [
         "spring.flyway.enabled=false",
         "management.health.db.enabled=false",
+        "management.health.redis.enabled=false",
         "spring.datasource.url=jdbc:postgresql://127.0.0.1:1/none",
     ],
 )
 @AutoConfigureMockMvc
+@Import(TestAuthConfiguration::class)
 class HealthEndpointTest @Autowired constructor(private val mvc: MockMvc) {
 
     @Test
@@ -28,7 +31,7 @@ class HealthEndpointTest @Autowired constructor(private val mvc: MockMvc) {
     }
 
     @Test
-    fun `everything else is closed until endpoints exist`() {
+    fun `everything else needs a session`() {
         mvc.get("/actuator/env").andExpect { status { isUnauthorized() } }
         mvc.get("/").andExpect { status { isUnauthorized() } }
     }
