@@ -30,7 +30,20 @@ export interface BookingDraft {
   cancelPolicy: CancelPolicy
   needsPassport: boolean
   imageUrl?: string
+  /** Stays only: what the api needs to price and hold the room itself (it never trusts lineItems). */
+  stay?: StayRef
   createdAt: string
+}
+
+export interface StayRef {
+  stayId: string
+  roomTypeId: string
+  ratePlanId: string
+  checkIn: string
+  checkOut: string
+  rooms: number
+  adults: number
+  children: number
 }
 
 export interface Booking {

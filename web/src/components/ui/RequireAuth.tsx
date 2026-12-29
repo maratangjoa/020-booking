@@ -28,12 +28,14 @@ export function RequireAuth({ purpose, icon = 'user', children }: Props) {
       </div>
     )
   }
+  // Keep the query too: the payment success page carries paymentKey/orderId/amount in it. Hydrated, so window exists.
+  const back = path + window.location.search
   return (
     <div className={`${ui.empty} ${ui.reveal}`}>
       <span className={ui.emptyIcon}><Icon name={icon} size={30} /></span>
       <p className={ui.strong}>로그인이 필요해요</p>
       <p className={ui.sub}>{purpose}</p>
-      <Link href={`/auth?next=${encodeURIComponent(path)}`} className={`${ui.btn} ${ui.primary}`} style={{ marginTop: 12 }}>
+      <Link href={`/auth?next=${encodeURIComponent(back)}`} className={`${ui.btn} ${ui.primary}`} style={{ marginTop: 12 }}>
         로그인하고 계속하기
       </Link>
     </div>

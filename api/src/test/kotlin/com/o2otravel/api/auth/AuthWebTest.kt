@@ -262,6 +262,40 @@ class AuthWebTest @Autowired constructor(private val mvc: MockMvc, private val s
         assertNull(sessions.findById(decode(stale)))
     }
 
+    @Test
+    fun `booking endpoints need a session, the CSRF token and a valid Idempotency-Key`() {
+        val body = "{}"
+        mvc.post("/api/bookings") { with(csrf()); contentType = MediaType.APPLICATION_JSON; content = body }
+            .andExpect { status { isUnauthorized() } }
+        mvc.post("/api/bookings") { cookie(signedInCookie()); contentType = MediaType.APPLICATION_JSON; content = body }
+            .andExpect { status { isForbidden() }; jsonPath("$.error.code") { value("CSRF_INVALID") } }
+        mvc.post("/api/bookings") { cookie(signedInCookie()); with(csrf()); contentType = MediaType.APPLICATION_JSON; content = body }
+            .andExpect { status { isBadRequest() }; jsonPath("$.error.code") { value("VALIDATION_FAILED") } }
+        mvc.post("/api/bookings") {
+            cookie(signedInCookie()); with(csrf()); header("Idempotency-Key", "short")
+            contentType = MediaType.APPLICATION_JSON; content = body
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a customer who has not finished onboarding cannot book`() {
+        given(consents.onboardingRequired(ACTOR)).willReturn(true)
+
+        mvc.post("/api/bookings") {
+            cookie(signedInCookie()); with(csrf()); header("Idempotency-Key", "k".repeat(32))
+            contentType = MediaType.APPLICATION_JSON; content = "{}"
+        }.andExpect { status { isForbidden() }; jsonPath("$.error.code") { value("ONBOARDING_REQUIRED") } }
+    }
+
+    @Test
+    fun `a malformed booking number is a 404, not a validation hint`() {
+        mvc.get("/api/bookings/not-a-number") { cookie(signedInCookie()) }.andExpect { status { isNotFound() } }
+        mvc.post("/api/bookings/abc/payment/confirm") {
+            cookie(signedInCookie()); with(csrf())
+            contentType = MediaType.APPLICATION_JSON; content = """{"paymentKey":"p","orderId":"o","amount":1}"""
+        }.andExpect { status { isNotFound() } }
+    }
+
     private fun customerUser(): CustomerUser {
         val now = Instant.now()
         val idToken = OidcIdToken(

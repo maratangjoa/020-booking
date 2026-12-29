@@ -1,4 +1,4 @@
-# Local login stack for the api (docs/09 A8): Keycloak + its own Postgres + Valkey.
+# Local stack for the api: Keycloak + its own Postgres + Valkey (docs/09 A8), Temporal dev server (docs/11 A2-2).
 # The app database stays the local PG17 from db/local/pg.sh.
 # Usage: cp infra/.env.example infra/.env (fill in values), then: docker compose -f infra/compose.yaml --env-file infra/.env up -d
 # Every port binds to 127.0.0.1 only.
@@ -53,6 +53,14 @@ services:
     command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?set in infra/.env}", "--save", "", "--appendonly", "no"]
     ports:
       - "127.0.0.1:6379:6379"
+
+  temporal:
+    # Dev server: in-memory history (lost on restart), for local runs only. Production uses a Temporal cluster or Cloud.
+    image: temporalio/temporal:1.11.0
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--namespace", "o2o"]
+    ports:
+      - "127.0.0.1:7233:7233"
+      - "127.0.0.1:8233:8233"
 
 volumes:
   keycloak-db:

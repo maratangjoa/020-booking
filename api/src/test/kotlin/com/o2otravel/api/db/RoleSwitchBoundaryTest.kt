@@ -43,6 +43,14 @@ class RoleSwitchBoundaryTest {
         assertEquals(emptyList(), sites)
     }
 
+    @Test
+    fun `only booking opens the worker role`() {
+        // The worker role carries no user context and may write money and inventory, so only the booking saga may use it.
+        val sites = sourcesMatching(Regex("""runAsWorker""")) { !it.startsWith(main.resolve("booking")) && it.normalize() != allowed.normalize() }
+
+        assertEquals(emptyList(), sites)
+    }
+
     private val main = Path.of("src/main/kotlin/com/o2otravel/api")
 
     private fun sourcesMatching(pattern: Regex, outside: (Path) -> Boolean): List<String> = Files.walk(Path.of("src/main")).use { paths ->
