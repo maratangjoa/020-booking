@@ -7,7 +7,7 @@
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "loginWithEmailAllowed": false,
-  "duplicateEmailsAllowed": false,
+  "duplicateEmailsAllowed": true,
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "failureFactor": 5,
@@ -102,92 +102,6 @@
           }
         }
       ]
-    }
-  ],
-  "identityProviders": [
-    {
-      "alias": "google",
-      "displayName": "Google",
-      "providerId": "oidc",
-      "enabled": true,
-      "trustEmail": false,
-      "storeToken": false,
-      "linkOnly": false,
-      "firstBrokerLoginFlowAlias": "first broker login",
-      "config": {
-        "issuer": "http://localhost:8180/realms/mock-social",
-        "authorizationUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/auth",
-        "tokenUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/token",
-        "userInfoUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/userinfo",
-        "jwksUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/certs",
-        "logoutUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/logout",
-        "useJwksUrl": "true",
-        "validateSignature": "true",
-        "clientId": "customer-broker",
-        "clientSecret": "${MOCK_SOCIAL_SECRET}",
-        "clientAuthMethod": "client_secret_post",
-        "defaultScope": "openid email profile",
-        "pkceEnabled": "true",
-        "pkceMethod": "S256",
-        "syncMode": "IMPORT",
-        "guiOrder": "1"
-      }
-    },
-    {
-      "alias": "kakao",
-      "displayName": "Kakao",
-      "providerId": "oidc",
-      "enabled": true,
-      "trustEmail": false,
-      "storeToken": false,
-      "linkOnly": false,
-      "firstBrokerLoginFlowAlias": "first broker login",
-      "config": {
-        "issuer": "http://localhost:8180/realms/mock-social",
-        "authorizationUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/auth",
-        "tokenUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/token",
-        "userInfoUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/userinfo",
-        "jwksUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/certs",
-        "logoutUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/logout",
-        "useJwksUrl": "true",
-        "validateSignature": "true",
-        "clientId": "customer-broker",
-        "clientSecret": "${MOCK_SOCIAL_SECRET}",
-        "clientAuthMethod": "client_secret_post",
-        "defaultScope": "openid email profile",
-        "pkceEnabled": "true",
-        "pkceMethod": "S256",
-        "syncMode": "IMPORT",
-        "guiOrder": "1"
-      }
-    },
-    {
-      "alias": "naver",
-      "displayName": "Naver",
-      "providerId": "oidc",
-      "enabled": true,
-      "trustEmail": false,
-      "storeToken": false,
-      "linkOnly": false,
-      "firstBrokerLoginFlowAlias": "first broker login",
-      "config": {
-        "issuer": "http://localhost:8180/realms/mock-social",
-        "authorizationUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/auth",
-        "tokenUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/token",
-        "userInfoUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/userinfo",
-        "jwksUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/certs",
-        "logoutUrl": "http://localhost:8180/realms/mock-social/protocol/openid-connect/logout",
-        "useJwksUrl": "true",
-        "validateSignature": "true",
-        "clientId": "customer-broker",
-        "clientSecret": "${MOCK_SOCIAL_SECRET}",
-        "clientAuthMethod": "client_secret_post",
-        "defaultScope": "openid email profile",
-        "pkceEnabled": "true",
-        "pkceMethod": "S256",
-        "syncMode": "IMPORT",
-        "guiOrder": "1"
-      }
     }
   ]
 }
