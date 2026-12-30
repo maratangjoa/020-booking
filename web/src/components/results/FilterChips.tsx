@@ -7,6 +7,7 @@ type Chip = { label: string; key: string; value: string; exclusive?: boolean }
 export function FilterChips({ base, params, chips, label }: { base: string; params: URLSearchParams; chips: Chip[]; label: string }) {
   const hrefFor = (c: Chip) => {
     const next = new URLSearchParams(params)
+    next.delete('page') // a new filter or sort starts again from the first page
     const isOn = params.get(c.key) === c.value
     if (isOn && !c.exclusive) next.delete(c.key)
     else next.set(c.key, c.value)

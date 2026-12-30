@@ -7,8 +7,9 @@ import { KIND_LABEL } from '@/lib/booking/status'
 import { formatKRW, formatShortDate } from '@/lib/format'
 import { couponsStore, pointBalance, pointsStore, wishlistStore } from '@/lib/stores'
 import { MEMBERSHIP_EXAMPLE } from '@/mocks/member'
-import { findStay } from '@/mocks/stays'
+import { isStayId, staysByIds } from '@/lib/catalog'
 import { StayCard } from '../stay/StayCard'
+import { useCatalog } from '../stay/useCatalog'
 import { CountUp } from '../ui/CountUp'
 import { Icon, type IconName } from '../ui/Icon'
 import { useNowMinute, useToday } from '../useToday'
@@ -129,7 +130,13 @@ export function WishlistPage() {
   return <Shell title="찜한 숙소" purpose="찜한 숙소는 로그인 후 볼 수 있어요." icon="heart"><Wishlist /></Shell>
 }
 function Wishlist() {
-  const stays = wishlistStore.use().map(findStay).filter((x) => x !== undefined)
+  const ids = wishlistStore.use().filter(isStayId)
+  const result = useCatalog(ids.length ? ids.join(',') : null, () => staysByIds(ids), true)
+  if (ids.length && result.status === 'loading') return <div className={ui.skeleton} style={{ height: 160 }} aria-label="불러오는 중" />
+  if (result.status === 'error') return <p className={ui.caption} role="alert">{result.message}</p>
+  // Filter by the current ids, so an un-hearted stay disappears at once while the refetch runs.
+  const saved = new Set(ids)
+  const stays = result.status === 'ready' && ids.length ? result.data.filter((st) => saved.has(st.id)) : []
   if (stays.length === 0) {
     return <Empty icon="heart" text="아직 찜한 숙소가 없어요" cta={<Link href="/search/stay" className={`${ui.btn} ${ui.secondary}`}>숙소 둘러보기</Link>} />
   }

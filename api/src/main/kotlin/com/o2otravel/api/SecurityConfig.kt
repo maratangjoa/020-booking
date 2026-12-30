@@ -14,6 +14,7 @@ import java.time.Duration
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository
@@ -46,6 +47,8 @@ class SecurityConfig(
     ): SecurityFilterChain = http
         .authorizeHttpRequests {
             it.requestMatchers("/actuator/health", "/api/auth/login").permitAll()
+            // Public stay search and detail: read-only, served under the catalog-only DB role (docs/10 A2-2).
+            it.requestMatchers(HttpMethod.GET, "/api/stays", "/api/stays/**").permitAll()
             it.anyRequest().authenticated()
         }
         .oauth2Login {
