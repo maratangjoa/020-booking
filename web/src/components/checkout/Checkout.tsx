@@ -1,11 +1,12 @@
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { formatKRW, formatShortDate } from '@/lib/format'
 import { GUEST_ORDER, validateGuest, type GuestForm } from '@/lib/booking/guest'
 import { quote } from '@/lib/booking/pricing'
+import { createStayBooking, forgetIdempotencyKey, idempotencyKey, pgFailureMessage, type BookingCreated } from '@/lib/booking/server'
 import type { BookingDraft } from '@/lib/booking/types'
 import { couponsStore, draftsStore, pointBalance, pointsStore } from '@/lib/stores'
 import { BottomSheet } from '../ui/BottomSheet'
@@ -17,6 +18,7 @@ import { useHydrated } from '../ui/useHydrated'
 import ui from '../ui/ui.module.css'
 import { CouponSheet } from './CouponSheet'
 import { finalizeBooking, PAY_STEPS } from './finalize'
+import { TossPay } from './TossPay'
 import s from './checkout.module.css'
 
 const METHODS = ['신용·체크카드', '간편결제', '계좌이체'] as const
@@ -65,6 +67,16 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
   const [sheet, setSheet] = useState<'coupon' | 'policy' | null>(null)
   const [verified, setVerified] = useState(false)
   const [payStep, setPayStep] = useState(-1)
+  // Stays go to the api: it holds the room, prices it and hands back the order to pay (docs/11 A3).
+  const isStay = Boolean(draft.stay)
+  const [order, setOrder] = useState<BookingCreated | null>(null)
+  const [isHolding, setIsHolding] = useState(false)
+  const [serverError, setServerError] = useState<string | null>(null)
+  const sp = useSearchParams()
+  // Toss sends the buyer back to failUrl with its own code and message; shown as text only.
+  const pgFailure = sp.get('pay') === 'fail' ? pgFailureMessage(sp.get('code'), sp.get('message')) : null
+  const [isHoldExpired, setIsHoldExpired] = useState(false)
+  const payHeading = useRef<HTMLHeadingElement>(null)
   const refs = useRef<Partial<Record<keyof GuestForm, HTMLInputElement | null>>>({})
   const timers = useRef<number[]>([])
 
@@ -75,14 +87,26 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
     return () => { window.clearTimeout(id); pending.forEach((t) => window.clearTimeout(t)) }
   }, [])
 
-  const coupon = coupons.find((c) => c.id === couponId) ?? null
-  const q = quote(draft, coupon, Number(pointsInput), balance, new Date())
+  // The hold ends on the server at holdExpiresAt; past it the widget would only take a payment the api refuses.
+  useEffect(() => {
+    if (!order?.holdExpiresAt) return
+    const id = window.setTimeout(() => setIsHoldExpired(true), Math.max(0, Date.parse(order.holdExpiresAt) - Date.now()))
+    return () => window.clearTimeout(id)
+  }, [order])
+
+  // Move keyboard and screen-reader focus to the payment step once the room is held.
+  useEffect(() => { if (order) payHeading.current?.focus() }, [order])
+
+  // Coupons and points are not on the server yet (docs/11 A9), so stays are paid in full.
+  const coupon = isStay ? null : coupons.find((c) => c.id === couponId) ?? null
+  const q = quote(draft, coupon, isStay ? 0 : Number(pointsInput), balance, new Date())
+  const payable = order?.amount ?? q.total
   const errors = showErrors ? validateGuest(form, draft.needsPassport) : {}
 
   const field = (key: keyof GuestForm, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className={ui.field}>
       <span className={ui.label}>{label}</span>
-      <input ref={(el) => { refs.current[key] = el }} className={ui.input} value={form[key]} aria-invalid={Boolean(errors[key])}
+      <input ref={(el) => { refs.current[key] = el }} className={ui.input} value={form[key]} aria-invalid={Boolean(errors[key])} readOnly={Boolean(order)}
         aria-describedby={errors[key] ? `err-${key}` : undefined}
         onChange={(e) => {
           const upper = key.startsWith('eng') || key === 'passport'
@@ -96,6 +120,7 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
     const found = validateGuest(form, draft.needsPassport)
     const first = GUEST_ORDER.find((k) => found[k])
     if (first) { setShowErrors(true); refs.current[first]?.focus(); return }
+    if (draft.stay) { if (agreed) void hold(draft.stay); return }
     if (!agreed || payStep >= 0 || !verified) return
     setPayStep(0)
     timers.current = PAY_STEPS.map((_, i) => window.setTimeout(() => setPayStep(i + 1), STEP_MS * (i + 1)))
@@ -105,17 +130,58 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
     }, STEP_MS * (PAY_STEPS.length + 0.5)))
   }
 
+  const hold = async (stay: NonNullable<BookingDraft['stay']>) => {
+    if (isHolding) return
+    setIsHolding(true)
+    setServerError(null)
+    let res: Awaited<ReturnType<typeof createStayBooking>>
+    try {
+      res = await createStayBooking(stay, form, idempotencyKey(draft.id))
+    } finally {
+      setIsHolding(false)
+    }
+    if (!res.ok) {
+      // A refusal (sold out, too many holds) replays forever under the same key: the next try needs a new one.
+      if (res.status === 409) forgetIdempotencyKey(draft.id)
+      setServerError(res.error.message)
+      return
+    }
+    // A replay of a booking already paid for goes straight to its receipt.
+    if (res.data.status === 'CONFIRMED') { router.replace(`/booking/${res.data.bookingNo}/complete`); return }
+    if (res.data.status !== 'HELD' || !res.data.orderId || res.data.amount === null) {
+      forgetIdempotencyKey(draft.id)
+      setServerError('예약을 진행할 수 없어요. 객실을 다시 골라 주세요.')
+      return
+    }
+    setIsHoldExpired(false)
+    setOrder(res.data)
+  }
+
+  const holdAgain = () => {
+    forgetIdempotencyKey(draft.id)
+    setOrder(null)
+    setIsHoldExpired(false)
+    if (draft.stay) void hold(draft.stay)
+  }
+
   const free = draft.cancelPolicy.freeUntil
   const feePct = Math.round(draft.cancelPolicy.feeRate * 100)
   const usableCoupons = coupons.filter((c) => !c.usedAt).length
 
   return (
     <div className={s.wrap}>
-      <p className={s.verified} data-state={verified ? 'ok' : 'checking'} role="status">
+      {pgFailure && <p className={ui.error} role="alert">{pgFailure}</p>}
+      {order && isHoldExpired ? (
+        <p className={ui.error} role="alert">결제 가능 시간이 지나 객실을 돌려놓았어요. 다시 잡으면 결제할 수 있어요.</p>
+      ) : order ? (
+        <p className={s.verified} data-state="ok" role="status">
+          <Icon name="check" size={18} />객실을 잡아뒀어요. {order.holdExpiresAt ? `${new Date(order.holdExpiresAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}까지` : '10분 안에'} 결제를 마쳐 주세요
+        </p>
+      ) : !isStay && <p className={s.verified} data-state={verified ? 'ok' : 'checking'} role="status">
         {verified
           ? <><Icon name="check" size={18} />공급사에서 가격과 잔여 수량을 다시 확인했어요</>
           : <><span className={ui.spinner} style={{ width: 16, height: 16, borderWidth: 2 }} />가격과 잔여 수량을 확인하고 있어요</>}
-      </p>
+      </p>}
 
       <section className={s.block} aria-labelledby="ck-product">
         <h2 className={ui.sectionTitle} id="ck-product">{draft.title}</h2>
@@ -140,7 +206,7 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
         )}
       </section>
 
-      <section className={s.block} aria-labelledby="ck-discount">
+      {!isStay && <section className={s.block} aria-labelledby="ck-discount">
         <h2 className={ui.sectionTitle} id="ck-discount">할인</h2>
         <button type="button" className={ui.row} onClick={() => setSheet('coupon')} aria-haspopup="dialog">
           <span className={ui.rowMain}>
@@ -160,7 +226,7 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
           </span>
           {Number(pointsInput) > q.pointsUsed && <span className={ui.caption}>사용 가능한 최대 금액 {q.pointsUsed.toLocaleString('ko-KR')}원만 적용했어요.</span>}
         </label>
-      </section>
+      </section>}
 
       <section className={s.block} aria-labelledby="ck-price">
         <h2 className={ui.sectionTitle} id="ck-price">결제 금액</h2>
@@ -171,10 +237,11 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
           {q.couponDiscount > 0 && <div className={s.payRow}><dt>쿠폰 할인</dt><dd className={s.minus}>-{formatKRW(q.couponDiscount)}</dd></div>}
           {q.pointsUsed > 0 && <div className={s.payRow}><dt>적립금 사용</dt><dd className={s.minus}>-{formatKRW(q.pointsUsed)}</dd></div>}
         </dl>
-        <div className={s.totalRow}><span className={ui.strong}>최종 결제 금액</span><CountUp value={q.total} className={s.totalAmount} /></div>
+        <div className={s.totalRow}><span className={ui.strong}>최종 결제 금액</span><CountUp value={payable} className={s.totalAmount} /></div>
+        {order && order.amount !== q.total && <p className={ui.caption} role="status">요금이 바뀌어 최신 요금으로 다시 계산했어요.</p>}
       </section>
 
-      <section className={s.block} aria-labelledby="ck-method">
+      {!isStay && <section className={s.block} aria-labelledby="ck-method">
         <h2 className={ui.sectionTitle} id="ck-method">결제 수단</h2>
         <div className={ui.stack} role="radiogroup" aria-labelledby="ck-method">
           {METHODS.map((m) => (
@@ -182,7 +249,7 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
           ))}
         </div>
         <p className={ui.caption}>데모 환경이라 실제 결제는 이뤄지지 않아요. 실제 서비스에서는 PG 결제창으로 이동해요.</p>
-      </section>
+      </section>}
 
       <section className={s.block} aria-labelledby="ck-policy">
         <h2 className={ui.sectionTitle} id="ck-policy">취소 규정</h2>
@@ -192,19 +259,35 @@ function CheckoutForm({ draft }: { draft: BookingDraft }) {
             : `예약 후 취소하면 결제 금액의 ${feePct}%가 수수료예요.`}
         </p>
         <label className={ui.check}>
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <input type="checkbox" checked={agreed} disabled={Boolean(order)} onChange={(e) => setAgreed(e.target.checked)} />
           <span><b className={ui.link}>[필수]</b> 주문 내용과 취소 규정을 확인했고, 예약 진행을 위해 <b>{draft.supplier}</b>에 예약자 정보를 제공하는 데 동의해요.</span>
         </label>
         <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.sm}`} style={{ justifySelf: 'start' }} onClick={() => setSheet('policy')}>제3자 제공 내용 보기</button>
       </section>
 
-      <div className={ui.stickyCta}>
-        <div className={ui.stickyInner}>
-          <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`} disabled={!agreed || !verified || payStep >= 0} onClick={pay}>
-            {formatKRW(q.total)} 결제하기
-          </button>
+      {serverError && <p className={ui.error} role="alert">{serverError}</p>}
+      {order && isHoldExpired ? (
+        <div className={ui.stickyCta}>
+          <div className={ui.stickyInner}>
+            <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`} disabled={isHolding} onClick={holdAgain}>
+              {isHolding ? '객실을 확인하고 있어요' : '객실 다시 잡기'}
+            </button>
+          </div>
         </div>
-      </div>
+      ) : order?.orderId && order.amount !== null ? (
+        <section className={s.block} aria-labelledby="ck-pay">
+          <h2 className={ui.sectionTitle} id="ck-pay" ref={payHeading} tabIndex={-1}>결제 수단</h2>
+          <TossPay draftId={draft.id} orderId={order.orderId} orderName={order.orderName ?? draft.title} amount={order.amount} />
+        </section>
+      ) : (
+        <div className={ui.stickyCta}>
+          <div className={ui.stickyInner}>
+            <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`} disabled={!agreed || (!isStay && !verified) || payStep >= 0 || isHolding} onClick={pay}>
+              {isHolding ? '객실을 확인하고 있어요' : isStay ? `${formatKRW(q.total)} 결제 단계로` : `${formatKRW(q.total)} 결제하기`}
+            </button>
+          </div>
+        </div>
+      )}
 
       <CouponSheet open={sheet === 'coupon'} coupons={coupons} draft={draft} selected={couponId} onSelect={setCouponId} onClose={() => setSheet(null)} />
       <BottomSheet open={sheet === 'policy'} title="개인정보 제3자 제공" onClose={() => setSheet(null)}>

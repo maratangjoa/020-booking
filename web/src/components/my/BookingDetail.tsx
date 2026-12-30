@@ -8,6 +8,7 @@ import { refundQuote } from '@/lib/booking/pricing'
 import { KIND_LABEL, STATUS } from '@/lib/booking/status'
 import { formatKRW, formatShortDate } from '@/lib/format'
 import { bookingsStore, pointsStore } from '@/lib/stores'
+import { isBookingNo } from '@/lib/booking/server'
 import { BottomSheet } from '../ui/BottomSheet'
 import { Icon } from '../ui/Icon'
 import { PageBar } from '../ui/PageBar'
@@ -87,7 +88,8 @@ function Body() {
           </p>
         )}
         <div className={ui.stack} style={{ gap: 8 }}>
-          {rq.canCancel && <button type="button" className={`${ui.btn} ${ui.danger} ${ui.lg}`} onClick={() => setIsSheetOpen(true)}>예약 취소하기</button>}
+          {/* Server bookings are cancelled through the PG refund in step 8; the demo cancel would only change this browser. */}
+          {isBookingNo(booking.id) ? <p className={ui.caption}>취소·환불은 고객센터로 문의해 주세요.</p> : rq.canCancel && <button type="button" className={`${ui.btn} ${ui.danger} ${ui.lg}`} onClick={() => setIsSheetOpen(true)}>예약 취소하기</button>}
           <Link href={`/my/support?booking=${booking.id}`} className={`${ui.btn} ${ui.ghost} ${ui.lg}`}>이 예약으로 문의하기</Link>
           {booking.kind === 'stay' && booking.status === 'COMPLETED' && <button type="button" className={`${ui.btn} ${ui.secondary} ${ui.lg}`} onClick={() => toast('후기 작성은 곧 열려요')}>후기 쓰기</button>}
         </div>

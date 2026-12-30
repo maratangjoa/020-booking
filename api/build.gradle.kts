@@ -31,6 +31,9 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("tools.jackson.module:jackson-module-kotlin")
+	// Booking saga (docs/11 A2-1). The SDK's payload converter is Jackson 2, so it gets its own Kotlin module.
+	implementation("io.temporal:temporal-sdk:1.42.0")
+	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -43,6 +46,7 @@ dependencies {
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter")
 	testImplementation("org.testcontainers:testcontainers-postgresql")
+	testImplementation("io.temporal:temporal-testing:1.42.0")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -56,5 +60,7 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 	// RLS tests skip without Docker or the private db/ folder; print skips so a green run is not mistaken for a full one.
 	testLogging { events("skipped", "failed") }
+	// Tests that need the saga bring their own in-memory Temporal (TestWorkflowEnvironment); the rest never poll a server.
+	systemProperty("o2o.temporal.worker-enabled", "false")
 	System.getProperty("o2o.db-dir")?.let { systemProperty("o2o.db-dir", it) }
 }

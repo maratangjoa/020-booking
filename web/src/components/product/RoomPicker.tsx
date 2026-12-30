@@ -51,6 +51,7 @@ export function RoomPicker({ stay }: { stay: StayDetail }) {
     supplier: stay.name,
     cancelPolicy: { freeUntil: offer.refundable && offer.freeCancelDays !== null ? `${addDays(checkIn, -offer.freeCancelDays)}T14:59:59Z` : null, feeRate: 1 },
     needsPassport: false, imageUrl: stay.images[0]?.url,
+    stay: { stayId: stay.id, roomTypeId: offer.roomTypeId, ratePlanId: offer.ratePlanId, checkIn, checkOut, rooms, adults, children },
   } : null
 
   const note = !datesOk ? '날짜를 선택해 주세요' : !offer ? '객실을 선택해 주세요' : `${nights}박 총액 · 세금·수수료 포함`

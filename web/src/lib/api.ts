@@ -13,9 +13,9 @@ export function csrfToken(cookie: string = typeof document === 'undefined' ? '' 
   return hit ? decodeURIComponent(hit.slice('XSRF-TOKEN='.length)) : null
 }
 
-export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {}): Promise<ApiResult<T>> {
+export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown; headers?: Record<string, string> } = {}): Promise<ApiResult<T>> {
   const method = init.method ?? 'GET'
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { ...init.headers, Accept: 'application/json' }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
   const token = method === 'GET' ? null : csrfToken()
   if (token) headers['X-XSRF-TOKEN'] = token

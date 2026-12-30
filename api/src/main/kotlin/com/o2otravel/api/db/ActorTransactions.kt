@@ -64,6 +64,12 @@ class ActorTransactions(
         }
     }
 
+    /**
+     * System steps of the booking saga as o2o_worker (docs/11 A2-3): pricing, inventory holds, payment state and the
+     * ledger, which the customer role has no grant for. Only the booking package may call this (RoleSwitchBoundaryTest).
+     */
+    fun <T> runAsWorker(block: () -> T): T = inContext(WORKER_ROLE, WORKER_TIMEOUT, "", "", block)
+
     // execute() is typed nullable; the cast only restores T (block's own null stays null).
     @Suppress("UNCHECKED_CAST")
     private fun <T> inContext(role: String, timeout: String, user: String, tenant: String, block: () -> T): T {
@@ -89,5 +95,7 @@ class ActorTransactions(
         const val CATALOG_ROLE = "o2o_catalog_api"
         const val CATALOG_TIMEOUT = "3s"
         const val CATALOG_WAIT_MS = 500L
+        const val WORKER_ROLE = "o2o_worker"
+        const val WORKER_TIMEOUT = "10s"
     }
 }
